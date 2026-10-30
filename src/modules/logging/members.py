@@ -5,7 +5,6 @@ from src.utils.saver import Saver
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 from io import BytesIO
 from src.data.var import files
-import os
 
 
 def get_guild_config(guild_id):
@@ -36,11 +35,10 @@ class Members(commands.Cog):
     async def gen_banner(self, member):
         try:
             banner = Image.open(files["join_banner"])
-            avatar_bytes = await member.avatar.read()
+            avatar_bytes = await member.display_avatar.read()
             pfp = Image.open(BytesIO(avatar_bytes))
             pfp = self.circle(pfp)
             banner.paste(pfp, (175, 50), pfp)
-            banner.save(files["join_banner_finished"])
             draw = ImageDraw.Draw(banner)
             font = ImageFont.truetype(files["police"], 60)
             draw.text((475, 95), member.display_name, font=font, fill="#4f5053")
@@ -49,11 +47,13 @@ class Members(commands.Cog):
             text2 = f'You are the {len(member.guild.members)}th member'
             draw.text((475, 180), text, font=font, fill="#4f5053")
             draw.text((475, 220), text2, font=font, fill="#4f5053")
-            banner.save(files["join_banner_finished"])
-            return True
+            buffer = BytesIO()
+            banner.save(buffer, "JPEG")
+            buffer.seek(0)
+            return buffer
         except Exception as e:
             Log.error(e)
-            return False
+            return None
 
     @commands.Cog.listener()
     async def on_ready(self):
@@ -68,19 +68,16 @@ class Members(commands.Cog):
         if get_guild_config(guild.id):
             join_channel = guild.get_channel(get_guild_config(guild.id)[4])
             if join_channel:
-                if await self.gen_banner(member):
-                    await join_channel.send(member.mention, file=disnake.File(files["join_banner_finished"]))
-                    try:
-                        os.remove(files["join_banner_finished"])
-                    except Exception as e:
-                        Log.warn(e)
+                banner = await self.gen_banner(member)
+                if banner:
+                    await join_channel.send(member.mention, file=disnake.File(banner, filename="welcome.jpg"))
                 else:
                     embed = disnake.Embed(
                         title='Member Joined',
                         description=f'{member.mention} has joined the server!',
                         color=disnake.Color.green()
                     )
-                    embed.set_thumbnail(url=member.avatar.url)
+                    embed.set_thumbnail(url=member.display_avatar.url)
                     await join_channel.send(embed=embed)
                 pass
             pass

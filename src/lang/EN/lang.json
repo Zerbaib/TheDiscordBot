@@ -55,7 +55,7 @@
                 "noUser": "No users found."
             }
         },
-        "earn"  : {
+        "earn": {
             "title": "💸 Earn Coins 💸",
             "description": "You earned `{coinEarn}` coins! 💰\nTotal coins: `{userBal}`",
             "cooldown": {
@@ -72,6 +72,23 @@
                 "invalidAmount": "You can't pay less than 1 coin",
                 "noCoins": "You don't have enough coins to pay"
             }
+        },
+        "daily": {
+            "title": "📅 Daily Reward 📅",
+            "description": "You received `{reward}` coins! 💰\nStreak: **{streak}** day(s) 🔥\nBalance: `{userBal}` coins",
+            "footer": "Come back tomorrow to keep your streak (+{bonus} coins per day)",
+            "cooldown": {
+                "title": "⏳ Already Claimed ⏳",
+                "description": "Your next daily reward will be available <t:{next}:R>."
+            }
+        },
+        "weekly": {
+            "title": "🗓️ Weekly Reward 🗓️",
+            "description": "You received `{reward}` coins! 💰\nBalance: `{userBal}` coins",
+            "cooldown": {
+                "title": "⏳ Already Claimed ⏳",
+                "description": "Your next weekly reward will be available <t:{next}:R>."
+            }
         }
     },
     "Ranking": {
@@ -85,6 +102,234 @@
         "leaderboard": {
             "title": "📊 Leaderboard 📊",
             "fields": "Level `{level}` with `{xp}` XP"
+        }
+    },
+    "Moderation": {
+        "noReason": "No reason provided",
+        "tempbanExpired": "Temporary ban expired (case #{id})",
+        "actions": {
+            "warn": "Warn",
+            "timeout": "Timeout",
+            "untimeout": "Timeout removed",
+            "kick": "Kick",
+            "ban": "Ban",
+            "tempban": "Temporary ban",
+            "unban": "Unban"
+        },
+        "success": {
+            "title": "✅ {action}",
+            "description": "{user} — case `#{id}`\n**Reason:** {reason}",
+            "duration": "**Duration:** {duration}"
+        },
+        "dm": {
+            "title": "You received a sanction on {guild}",
+            "description": "**Sanction:** {action}\n**Reason:** {reason}",
+            "until": "**Ends:** <t:{until}:R>"
+        },
+        "warnings": {
+            "title": "📋 Sanctions of {user}",
+            "empty": "{user} has no sanctions.",
+            "line": "`#{id}` **{action}** — <t:{date}:d> by <@{moderator}>\n└ {reason}",
+            "footer": "{count} sanction(s) in total, last 10 shown"
+        },
+        "delwarn": {
+            "title": "🗑️ Sanction Removed",
+            "description": "Sanction `#{id}` has been removed from the history."
+        },
+        "clearwarns": {
+            "title": "🧹 Warns Cleared",
+            "description": "`{count}` warn(s) removed for {user}."
+        },
+        "purge": {
+            "title": "🧹 Messages Deleted",
+            "description": "`{count}` message(s) deleted."
+        },
+        "errors": {
+            "title": "⚠️ Error ⚠️",
+            "self": "You can't use this command on yourself.",
+            "bot": "You can't use this command on me.",
+            "owner": "You can't sanction the server owner.",
+            "hierarchy": "This member has a role higher than or equal to yours.",
+            "botHierarchy": "This member has a role higher than or equal to mine.",
+            "invalidDuration": "Invalid duration. Examples: `10m`, `2h`, `1d12h`, `1w`.",
+            "tooLong": "The maximum timeout duration is 28 days.",
+            "notBanned": "This user is not banned.",
+            "notTimedOut": "This member is not timed out.",
+            "notFound": "No sanction found with the case number `#{id}`."
+        }
+    },
+    "Logs": {
+        "fields": {
+            "member": "Member",
+            "moderator": "Moderator",
+            "reason": "Reason",
+            "duration": "Duration",
+            "content": "Content",
+            "attachments": "Attachments",
+            "before": "Before",
+            "after": "After",
+            "roles": "Roles",
+            "added": "Added",
+            "removed": "Removed",
+            "by": "By",
+            "kickedBy": "Kicked by",
+            "newAccount": "New account (less than 7 days old)",
+            "none": "*None*"
+        },
+        "moderation": {
+            "title": "🔨 {action} | Case #{id}"
+        },
+        "purge": {
+            "title": "🧹 Purge",
+            "description": "`{count}` message(s) deleted in {channel}"
+        },
+        "messageDelete": {
+            "title": "🗑️ Message Deleted",
+            "description": "Message from {author} deleted in {channel}"
+        },
+        "messageEdit": {
+            "title": "✏️ Message Edited",
+            "description": "{author} edited a message in {channel} — [Jump to message]({url})"
+        },
+        "memberJoin": {
+            "title": "📥 Member Joined",
+            "description": "{member} (`{tag}`)\nAccount created <t:{created}:R>\nMember #{count}"
+        },
+        "memberLeave": {
+            "title": "📤 Member Left",
+            "description": "{member} (`{tag}`)\nJoined <t:{joined}:R>\nNow {count} members"
+        },
+        "nickname": {
+            "title": "🏷️ Nickname Changed",
+            "description": "{member}"
+        },
+        "roles": {
+            "title": "🎭 Roles Updated",
+            "description": "{member}"
+        },
+        "ban": {
+            "title": "🔨 Member Banned",
+            "description": "{user} (`{tag}`)"
+        },
+        "unban": {
+            "title": "♻️ Member Unbanned",
+            "description": "{user} (`{tag}`)"
+        },
+        "channelCreate": {
+            "title": "📁 Channel Created",
+            "description": "{channel} (`{name}`)"
+        },
+        "channelDelete": {
+            "title": "🗑️ Channel Deleted",
+            "description": "`#{name}`"
+        },
+        "roleCreate": {
+            "title": "🎭 Role Created",
+            "description": "{role} (`{name}`)"
+        },
+        "roleDelete": {
+            "title": "🗑️ Role Deleted",
+            "description": "`@{name}`"
+        },
+        "voiceJoin": {
+            "title": "🔊 Voice Joined",
+            "description": "{member} joined {channel}"
+        },
+        "voiceLeave": {
+            "title": "🔇 Voice Left",
+            "description": "{member} left {channel}"
+        },
+        "voiceMove": {
+            "title": "🔀 Voice Moved",
+            "description": "{member} moved from {before} to {after}"
+        }
+    },
+    "Giveaway": {
+        "embed": {
+            "title": "🎉 {prize}",
+            "description": "Click the button below to enter!\n\n**Winners:** {winners}\n**Ends:** <t:{end}:R> (<t:{end}:f>)\n**Hosted by:** {host}",
+            "footer": "Giveaway"
+        },
+        "ended": {
+            "description": "**Winner(s):** {winners}\n**Ended:** <t:{end}:f>\n**Hosted by:** {host}",
+            "noWinner": "Not enough participants 😢",
+            "footer": "Giveaway ended"
+        },
+        "button": "Enter ({count})",
+        "joined": "🎉 You are now entered in the giveaway! Click again to leave.",
+        "left": "You left the giveaway.",
+        "started": "🎉 Giveaway started in {channel}! (message ID: `{id}`)",
+        "endedEarly": "✅ The giveaway has been ended.",
+        "announce": "🎉 Congratulations {winners}! You won **{prize}**!",
+        "announceNoWinner": "😢 The giveaway for **{prize}** ended without enough participants.",
+        "reroll": "🎉 New winner(s): {winners}! You won **{prize}**!",
+        "errors": {
+            "title": "⚠️ Error ⚠️",
+            "invalidDuration": "Invalid duration. Examples: `30m`, `2h`, `1d`, `1w`.",
+            "tooLong": "The maximum giveaway duration is 60 days.",
+            "notFound": "No giveaway found with this message ID on this server.",
+            "alreadyEnded": "This giveaway is already ended.",
+            "notEnded": "This giveaway is not ended yet.",
+            "noEntries": "There are no participants left to draw.",
+            "isEnded": "This giveaway is over."
+        }
+    },
+    "Poll": {
+        "by": "📊 Poll created by {user}",
+        "errors": {
+            "title": "⚠️ Error ⚠️",
+            "answers": "You need between 2 and 10 answers separated by `|`.\nExample: `Pizza | Burger | Sushi`",
+            "answerLength": "Each answer must be 55 characters or less."
+        }
+    },
+    "Help": {
+        "title": "📖 Help",
+        "description": "Here are the themes of the bot. Use `/help theme:` to see the commands of a theme.",
+        "count": "`{count}` command(s)",
+        "footer": "Only the commands you can use are shown",
+        "legend": "<required> [optional] • Only the commands you can use are shown",
+        "empty": "No command of this theme is available for you.",
+        "themes": {
+            "economy": {
+                "name": "Economy",
+                "description": "Earn, pay and check your coins."
+            },
+            "casino": {
+                "name": "Casino",
+                "description": "Bet your coins in games of chance."
+            },
+            "ranking": {
+                "name": "Ranking",
+                "description": "XP, levels and leaderboard."
+            },
+            "community": {
+                "name": "Community",
+                "description": "Giveaways and polls."
+            },
+            "moderation": {
+                "name": "Moderation",
+                "description": "Sanctions, history and message cleaning."
+            },
+            "managements": {
+                "name": "Management",
+                "description": "Bot configuration and information."
+            },
+            "ticket": {
+                "name": "Ticket",
+                "description": "Contact the support team."
+            },
+            "fun": {
+                "name": "Fun",
+                "description": "Commands just for fun."
+            },
+            "test": {
+                "name": "Utility",
+                "description": "Check that the bot is working."
+            },
+            "owner": {
+                "name": "Owner",
+                "description": "Commands reserved to the bot owner."
+            }
         }
     }
 }

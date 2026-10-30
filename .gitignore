@@ -5,6 +5,7 @@ logs/
 
 # Data files
 *.db
+.mariadb/
 
 # Folder IDE
 .idea/

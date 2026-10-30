@@ -2,13 +2,26 @@ import json
 import os
 
 import src.data.var as var
-from src.data.var import data, emojisID, files, folders
+from src.data.var import Color, data, emojisID, files, folders
 from src.utils.logger import Log
+
+# Keys whose default value is a valid setting (logLevel "-" disables logs)
+optional_keys = ["logLevel"]
+
+
+def config_exit(lines):
+    # Uses print instead of Log: the log level may hide these messages
+    print(f"{Color.orange}{'=' * 60}{Color.reset}")
+    for line in lines:
+        print(f"{Color.orange}{line}{Color.reset}")
+    print(f"{Color.orange}{'=' * 60}{Color.reset}")
+    exit(1)
 
 
 class Creator:
     def __init__(self):
         self.log_file()
+        self.emojis_file()
         self.config_file()
         from src.utils.saver import Saver
         Saver()
@@ -32,25 +45,41 @@ class Creator:
                 dataConf = json.load(f)
                 pass
 
-            missing_or_default_keys = [key for key, default_value in data.items() if key not in dataConf or dataConf[key] == default_value]
+            missing_or_default_keys = [
+                key for key, default_value in data.items()
+                if key not in dataConf or (dataConf[key] == default_value and key not in optional_keys)
+            ]
             if missing_or_default_keys:
-                Log.warn(f"Missing or default keys in config file: {', '.join(missing_or_default_keys)}")
-                exit()
+                config_exit([
+                    "Config file is incomplete.",
+                    f"Please fill these keys in {files['config']}:",
+                    *[f"  - {key}" for key in missing_or_default_keys],
+                    "Then restart the bot."
+                ])
 
             Log.log("Config file already exists")
-            pass
         else:
             try:
                 self.config_folder()
                 with open(files["config"], 'w') as f:
                     json.dump(data, f, indent=4)
-                Log.info("Config file created")
             except Exception as e:
                 Log.error("Failed to create config file")
                 Log.error(e)
-                return
+                exit()
+            config_exit([
+                "First launch: config file created.",
+                f"Please fill {files['config']} with your settings:",
+                "  - token, prefix, ownerId",
+                "  - dbUser, dbPass, dbHost, dbPort, dbName",
+                "  - logLevel (all, info, warn, error, sql or - for none)",
+                "Then restart the bot."
+            ])
+
+    def emojis_file(self):
         if not os.path.exists(files["emojis"]):
             try:
+                self.config_folder()
                 with open(files["emojis"], 'w') as f:
                     json.dump(emojisID, f, indent=4)
                 Log.info("Emoji file created")

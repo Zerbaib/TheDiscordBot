@@ -47,7 +47,10 @@ def connectDB():
 def createDB():
     try:
         cur, conn = connectDB()
-        cur.execute(dbInstructions, multi=True)
+        for statement in dbInstructions.split(";"):
+            if statement.strip():
+                cur.execute(statement)
+        conn.commit()
         return cur, conn
     except Exception as e:
         Log.error("Failed to create database")
@@ -182,26 +185,54 @@ class Saver():
             Log.error("Failed to update data")
             Log.error(e)
             return
-    def query(query):
+    def query(query, params=None):
         """
         Execute a query
 
         Parameters:
-            query (str): The query to execute
+            query (str): The query to execute, with %s placeholders for params
+            params (tuple): The values bound to the placeholders (escaped by the driver)
 
         Returns:
-            data (list): The fetched data
+            data (list): The fetched data (empty list for queries without result)
         """
         try:
             cur, conn = connectDB()
-            cur.execute(query)
-            data = cur.fetchall()
+            cur.execute(query, params)
+            # UPDATE/DELETE/INSERT have no result set to fetch
+            data = cur.fetchall() if cur.with_rows else []
             conn.commit()
             cur.close()
             conn.close()
-            Log.sql(query)
+            Log.sql(f"{query} {params}" if params else query)
 
             return data
+        except Exception as e:
+            Log.error("Failed to execute query")
+            Log.error(e)
+            return
+
+    def execute(query, params=None):
+        """
+        Execute a write query (INSERT/UPDATE/DELETE)
+
+        Parameters:
+            query (str): The query to execute, with %s placeholders for params
+            params (tuple): The values bound to the placeholders (escaped by the driver)
+
+        Returns:
+            lastrowid (int): The id of the inserted row, None on failure
+        """
+        try:
+            cur, conn = connectDB()
+            cur.execute(query, params)
+            conn.commit()
+            lastrowid = cur.lastrowid
+            cur.close()
+            conn.close()
+            Log.sql(f"{query} {params}" if params else query)
+
+            return lastrowid
         except Exception as e:
             Log.error("Failed to execute query")
             Log.error(e)

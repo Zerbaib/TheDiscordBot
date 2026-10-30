@@ -82,7 +82,9 @@ class Set(commands.Cog):
             welcomeChannelName = guild.get_channel(config[keys_values["welcome_channel"]]).mention if config[keys_values["welcome_channel"]] else '``None``'
             leaveChannelName = guild.get_channel(config[keys_values["leave_channel"]]).mention if config[keys_values["leave_channel"]] else '``None``'
             voiceTableChannelName = guild.get_channel(config[keys_values["voice_table_channel"]]).mention if config[keys_values["voice_table_channel"]] else '``None``'
-            embed.add_field(name='Configuration', value=f"Ticket Category: {categoryName}\nSupport Role: {supportRoleName}\nWelcome Channel: {welcomeChannelName}\nLeave Channel: {leaveChannelName}\nVoice Table Channel: {voiceTableChannelName}")
+            logChannel = guild.get_channel(config[keys_values["log_channel"]] or 0)
+            logChannelName = logChannel.mention if logChannel else '``None``'
+            embed.add_field(name='Configuration', value=f"Ticket Category: {categoryName}\nSupport Role: {supportRoleName}\nWelcome Channel: {welcomeChannelName}\nLeave Channel: {leaveChannelName}\nVoice Table Channel: {voiceTableChannelName}\nLog Channel: {logChannelName}")
             await inter.response.send_message(embed=embed, ephemeral=True)
             Log.log(f'SETTING on {inter.guild.id} [+] {keys[key]} has been set to {value}.')
         except Exception as e:
