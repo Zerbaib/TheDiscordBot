@@ -15,15 +15,17 @@ files = {
     "instructions": f"{folders['data']}structure.sql",
     "police": f"{folders['assets']}arialbd.ttf",
     "wallpaper": f"{folders['img']}wallpaper.png",
-    "wallpaper_finished": f"{folders['img']}wallpaper_finished.png",
     "join_banner": f"{folders['img']}join_banner.jpg",
-    "join_banner_finished": f"{folders['img']}join_banner_finished.jpg",
     "rank": f"{folders['config']}rank.json",
     "version": f"{folders['data']}version",
 }
 
 coinEarn = 100
 rateLimitXpDaily = 400
+dailyReward = 250
+dailyStreakBonus = 25
+dailyMaxStreak = 7
+weeklyReward = 1500
 
 def initTime(value):
     global startTimestamp
@@ -41,11 +43,15 @@ def load_config(value):
     try:
         if value not in ["token", "prefix", "ownerId", "logLevel"]:
             raise ValueError("Invalid value. Expected 'token' or 'prefix' or 'ownerId' or 'logLevel'.")
+        import os
+        if not os.path.exists(files["config"]):
+            return None
         with open(files["config"], 'r') as f:
             import json
             data = json.load(f)
             if value == "ownerId":
-                return int(data.get(value))
+                ownerId = str(data.get(value))
+                return int(ownerId) if ownerId.isdigit() else None
             return data.get(value)
     except Exception as e:
         print(e)
@@ -112,6 +118,7 @@ keys = {
     'welcome_channel': 'Welcome Channel',
     'leave_channel': 'Leave Channel',
     'voice_table_channel': 'Voice Table Channel',
+    'log_channel': 'Log Channel',
 }
 keys_values = {
     'ticket_category': 2,
@@ -119,6 +126,7 @@ keys_values = {
     'welcome_channel': 4,
     'leave_channel': 5,
     'voice_table_channel': 6,
+    'log_channel': 7,
 }
 key_profile = {
     'avatarURL': 'Avatar URL',

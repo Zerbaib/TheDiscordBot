@@ -22,6 +22,25 @@
                 "invalidAmount": "Vous ne pouvez pas miser moins de 1 pièce.",
                 "invalidChoice": "Veuillez choisir une option valide."
             }
+        },
+        "dice": {
+            "title": "🎲 Lancer de Dés 🎲",
+            "description": "Vous avez `{coins}` pièces",
+            "footer": "Utilisateur : {displayName} | Solde : {userBal} pièces",
+            "win": {
+                "title": "🎉 Vous avez gagné !",
+                "description": "Vous avez obtenu `{dice1}` et `{dice2}`.\nVous avez gagné `{win}` pièces !"
+            },
+            "lose": {
+                "title": "😢 Vous avez perdu !",
+                "description": "Vous avez obtenu `{dice1}` et `{dice2}`.\nVous avez perdu `{bet}` pièces."
+            },
+            "errors": {
+                "title": "⚠️ Erreur ⚠️",
+                "noCoins": "Vous n'avez pas assez de pièces pour jouer",
+                "invalidAmount": "Vous ne pouvez pas miser moins de 1 pièce.",
+                "invalidChoice": "Veuillez choisir une option valide."
+            }
         }
     },
     "Economy": {
@@ -53,6 +72,23 @@
                 "invalidAmount": "Vous ne pouvez pas payer moins de 1 pièce",
                 "noCoins": "Vous n'avez pas assez de pièces pour payer"
             }
+        },
+        "daily": {
+            "title": "📅 Récompense Quotidienne 📅",
+            "description": "Vous avez reçu `{reward}` pièces ! 💰\nSérie : **{streak}** jour(s) 🔥\nSolde : `{userBal}` pièces",
+            "footer": "Revenez demain pour garder votre série (+{bonus} pièces par jour)",
+            "cooldown": {
+                "title": "⏳ Déjà Récupérée ⏳",
+                "description": "Votre prochaine récompense quotidienne sera disponible <t:{next}:R>."
+            }
+        },
+        "weekly": {
+            "title": "🗓️ Récompense Hebdomadaire 🗓️",
+            "description": "Vous avez reçu `{reward}` pièces ! 💰\nSolde : `{userBal}` pièces",
+            "cooldown": {
+                "title": "⏳ Déjà Récupérée ⏳",
+                "description": "Votre prochaine récompense hebdomadaire sera disponible <t:{next}:R>."
+            }
         }
     },
     "Ranking": {
@@ -66,6 +102,234 @@
         "leaderboard": {
             "title": "📊 Classement 📊",
             "fields": "Niveau `{level}` avec `{xp}` XP"
+        }
+    },
+    "Moderation": {
+        "noReason": "Aucune raison fournie",
+        "tempbanExpired": "Fin du bannissement temporaire (sanction #{id})",
+        "actions": {
+            "warn": "Avertissement",
+            "timeout": "Exclusion temporaire",
+            "untimeout": "Exclusion levée",
+            "kick": "Expulsion",
+            "ban": "Bannissement",
+            "tempban": "Bannissement temporaire",
+            "unban": "Débannissement"
+        },
+        "success": {
+            "title": "✅ {action}",
+            "description": "{user} — sanction `#{id}`\n**Raison :** {reason}",
+            "duration": "**Durée :** {duration}"
+        },
+        "dm": {
+            "title": "Vous avez reçu une sanction sur {guild}",
+            "description": "**Sanction :** {action}\n**Raison :** {reason}",
+            "until": "**Fin :** <t:{until}:R>"
+        },
+        "warnings": {
+            "title": "📋 Sanctions de {user}",
+            "empty": "{user} n'a aucune sanction.",
+            "line": "`#{id}` **{action}** — <t:{date}:d> par <@{moderator}>\n└ {reason}",
+            "footer": "{count} sanction(s) au total, les 10 dernières sont affichées"
+        },
+        "delwarn": {
+            "title": "🗑️ Sanction Supprimée",
+            "description": "La sanction `#{id}` a été retirée de l'historique."
+        },
+        "clearwarns": {
+            "title": "🧹 Avertissements Effacés",
+            "description": "`{count}` avertissement(s) supprimé(s) pour {user}."
+        },
+        "purge": {
+            "title": "🧹 Messages Supprimés",
+            "description": "`{count}` message(s) supprimé(s)."
+        },
+        "errors": {
+            "title": "⚠️ Erreur ⚠️",
+            "self": "Vous ne pouvez pas utiliser cette commande sur vous-même.",
+            "bot": "Vous ne pouvez pas utiliser cette commande sur moi.",
+            "owner": "Vous ne pouvez pas sanctionner le propriétaire du serveur.",
+            "hierarchy": "Ce membre a un rôle supérieur ou égal au vôtre.",
+            "botHierarchy": "Ce membre a un rôle supérieur ou égal au mien.",
+            "invalidDuration": "Durée invalide. Exemples : `10m`, `2h`, `1d12h`, `1w`.",
+            "tooLong": "La durée maximale d'une exclusion est de 28 jours.",
+            "notBanned": "Cet utilisateur n'est pas banni.",
+            "notTimedOut": "Ce membre n'est pas exclu.",
+            "notFound": "Aucune sanction trouvée avec le numéro `#{id}`."
+        }
+    },
+    "Logs": {
+        "fields": {
+            "member": "Membre",
+            "moderator": "Modérateur",
+            "reason": "Raison",
+            "duration": "Durée",
+            "content": "Contenu",
+            "attachments": "Pièces jointes",
+            "before": "Avant",
+            "after": "Après",
+            "roles": "Rôles",
+            "added": "Ajoutés",
+            "removed": "Retirés",
+            "by": "Par",
+            "kickedBy": "Expulsé par",
+            "newAccount": "Compte récent (moins de 7 jours)",
+            "none": "*Aucun*"
+        },
+        "moderation": {
+            "title": "🔨 {action} | Sanction #{id}"
+        },
+        "purge": {
+            "title": "🧹 Purge",
+            "description": "`{count}` message(s) supprimé(s) dans {channel}"
+        },
+        "messageDelete": {
+            "title": "🗑️ Message Supprimé",
+            "description": "Message de {author} supprimé dans {channel}"
+        },
+        "messageEdit": {
+            "title": "✏️ Message Modifié",
+            "description": "{author} a modifié un message dans {channel} — [Voir le message]({url})"
+        },
+        "memberJoin": {
+            "title": "📥 Arrivée",
+            "description": "{member} (`{tag}`)\nCompte créé <t:{created}:R>\nMembre n°{count}"
+        },
+        "memberLeave": {
+            "title": "📤 Départ",
+            "description": "{member} (`{tag}`)\nArrivé <t:{joined}:R>\nPlus que {count} membres"
+        },
+        "nickname": {
+            "title": "🏷️ Pseudo Modifié",
+            "description": "{member}"
+        },
+        "roles": {
+            "title": "🎭 Rôles Modifiés",
+            "description": "{member}"
+        },
+        "ban": {
+            "title": "🔨 Membre Banni",
+            "description": "{user} (`{tag}`)"
+        },
+        "unban": {
+            "title": "♻️ Membre Débanni",
+            "description": "{user} (`{tag}`)"
+        },
+        "channelCreate": {
+            "title": "📁 Salon Créé",
+            "description": "{channel} (`{name}`)"
+        },
+        "channelDelete": {
+            "title": "🗑️ Salon Supprimé",
+            "description": "`#{name}`"
+        },
+        "roleCreate": {
+            "title": "🎭 Rôle Créé",
+            "description": "{role} (`{name}`)"
+        },
+        "roleDelete": {
+            "title": "🗑️ Rôle Supprimé",
+            "description": "`@{name}`"
+        },
+        "voiceJoin": {
+            "title": "🔊 Connexion Vocale",
+            "description": "{member} a rejoint {channel}"
+        },
+        "voiceLeave": {
+            "title": "🔇 Déconnexion Vocale",
+            "description": "{member} a quitté {channel}"
+        },
+        "voiceMove": {
+            "title": "🔀 Changement de Salon Vocal",
+            "description": "{member} est passé de {before} à {after}"
+        }
+    },
+    "Giveaway": {
+        "embed": {
+            "title": "🎉 {prize}",
+            "description": "Cliquez sur le bouton ci-dessous pour participer !\n\n**Gagnant(s) :** {winners}\n**Fin :** <t:{end}:R> (<t:{end}:f>)\n**Organisé par :** {host}",
+            "footer": "Giveaway"
+        },
+        "ended": {
+            "description": "**Gagnant(s) :** {winners}\n**Terminé :** <t:{end}:f>\n**Organisé par :** {host}",
+            "noWinner": "Pas assez de participants 😢",
+            "footer": "Giveaway terminé"
+        },
+        "button": "Participer ({count})",
+        "joined": "🎉 Vous participez au giveaway ! Cliquez à nouveau pour vous retirer.",
+        "left": "Vous ne participez plus au giveaway.",
+        "started": "🎉 Giveaway lancé dans {channel} ! (ID du message : `{id}`)",
+        "endedEarly": "✅ Le giveaway a été terminé.",
+        "announce": "🎉 Félicitations {winners} ! Vous avez gagné **{prize}** !",
+        "announceNoWinner": "😢 Le giveaway pour **{prize}** s'est terminé sans assez de participants.",
+        "reroll": "🎉 Nouveau(x) gagnant(s) : {winners} ! Vous avez gagné **{prize}** !",
+        "errors": {
+            "title": "⚠️ Erreur ⚠️",
+            "invalidDuration": "Durée invalide. Exemples : `30m`, `2h`, `1d`, `1w`.",
+            "tooLong": "La durée maximale d'un giveaway est de 60 jours.",
+            "notFound": "Aucun giveaway trouvé avec cet ID de message sur ce serveur.",
+            "alreadyEnded": "Ce giveaway est déjà terminé.",
+            "notEnded": "Ce giveaway n'est pas encore terminé.",
+            "noEntries": "Il ne reste aucun participant à tirer au sort.",
+            "isEnded": "Ce giveaway est terminé."
+        }
+    },
+    "Poll": {
+        "by": "📊 Sondage créé par {user}",
+        "errors": {
+            "title": "⚠️ Erreur ⚠️",
+            "answers": "Il faut entre 2 et 10 réponses séparées par `|`.\nExemple : `Pizza | Burger | Sushi`",
+            "answerLength": "Chaque réponse doit faire 55 caractères maximum."
+        }
+    },
+    "Help": {
+        "title": "📖 Aide",
+        "description": "Voici les thèmes du bot. Utilisez `/help theme:` pour voir les commandes d'un thème.",
+        "count": "`{count}` commande(s)",
+        "footer": "Seules les commandes que vous pouvez utiliser sont affichées",
+        "legend": "<obligatoire> [facultatif] • Seules les commandes que vous pouvez utiliser sont affichées",
+        "empty": "Aucune commande de ce thème ne vous est accessible.",
+        "themes": {
+            "economy": {
+                "name": "Économie",
+                "description": "Gagnez, payez et consultez vos pièces."
+            },
+            "casino": {
+                "name": "Casino",
+                "description": "Misez vos pièces dans des jeux de hasard."
+            },
+            "ranking": {
+                "name": "Classement",
+                "description": "XP, niveaux et classement."
+            },
+            "community": {
+                "name": "Communauté",
+                "description": "Giveaways et sondages."
+            },
+            "moderation": {
+                "name": "Modération",
+                "description": "Sanctions, historique et nettoyage des messages."
+            },
+            "managements": {
+                "name": "Gestion",
+                "description": "Configuration et informations du bot."
+            },
+            "ticket": {
+                "name": "Ticket",
+                "description": "Contacter l'équipe de support."
+            },
+            "fun": {
+                "name": "Fun",
+                "description": "Des commandes juste pour s'amuser."
+            },
+            "test": {
+                "name": "Utilitaire",
+                "description": "Vérifier que le bot fonctionne."
+            },
+            "owner": {
+                "name": "Propriétaire",
+                "description": "Commandes réservées au propriétaire du bot."
+            }
         }
     }
 }

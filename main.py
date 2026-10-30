@@ -12,7 +12,7 @@ prefix = load_config("prefix")
 ownerID = load_config("ownerId")
 
 bot = commands.Bot(
-    command_prefix=prefix,
+    command_prefix=prefix or commands.when_mentioned,
     intents=disnake.Intents.all(),
     case_insensitive=True,
     owner_id=ownerID

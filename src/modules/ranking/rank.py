@@ -1,4 +1,3 @@
-import os
 from io import BytesIO
 
 import disnake
@@ -143,15 +142,11 @@ class Rank(commands.Cog):
             draw.text(position, text, font=font, fill="#3d403e")
 
             background.paste(pfp, (700, 30), pfp)
-            background.save(files["wallpaper_finished"], "PNG")
+            buffer = BytesIO()
+            background.save(buffer, "PNG")
+            buffer.seek(0)
 
-            await ctx.send(file=disnake.File(files["wallpaper_finished"]))
-
-            try:
-                os.remove(files["wallpaper_finished"])
-            except Exception as e:
-                Log.error("Failed to remove rankWallpaperFinishedFile")
-                Log.error(e)
+            await ctx.send(file=disnake.File(buffer, filename="rank.png"))
         except Exception as e:
             embed = error(e)
             Log.error("Failed to execute /rank")
