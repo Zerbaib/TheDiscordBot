@@ -343,5 +343,23 @@
         "notFound": "No rule for **{warns}** warn(s).",
         "tooMany": "You can't have more than {max} rules.",
         "applied": "⚙️ Automatic sanction for {user}: **{action}** (case `#{id}`)"
+    },
+    "Config": {
+        "title": "🔧 Configuration",
+        "showTitle": "🔧 Configuration of {guild}",
+        "updated": "**{key}**: {value}",
+        "current": "Current configuration",
+        "notSet": "`Not set`",
+        "line": "**{key}:** {value}",
+        "footer": "Change it with /set and /ticket setup",
+        "keys": {
+            "welcome_channel": "Welcome channel",
+            "leave_channel": "Leave channel",
+            "log_channel": "Log channel",
+            "voice_table_channel": "Voice creation channel",
+            "ticket_category": "Ticket category",
+            "ticket_panel_channel": "Ticket panel channel",
+            "support_role": "Support role"
+        }
     }
 }
