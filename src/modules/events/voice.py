@@ -2,8 +2,8 @@ import asyncio
 
 import disnake
 from disnake.ext import commands
+from src.utils.guildconfig import get_config
 from src.utils.logger import Log
-from src.utils.saver import Saver
 
 
 class CustomVoiceCog(commands.Cog):
@@ -17,22 +17,31 @@ class CustomVoiceCog(commands.Cog):
         pass
     @commands.Cog.listener()
     async def on_voice_state_update(self, member, before, after):
-        try:
-            target_channel = Saver.fetch("guilds", [f"guild_id = {member.guild.id}"], "voice_table_channel")[0][0]
-        except IndexError:
+        if not after.channel or after.channel == before.channel:
             return
-        channel = self.bot.get_channel(int(target_channel))
-        if after.channel and after.channel.id == target_channel:
-            guild = member.guild
-            category = after.channel.category
+        targetChannel = get_config(member.guild.id)["voice_table_channel"]
+        if not targetChannel or after.channel.id != targetChannel:
+            return
+        guild = member.guild
+        category = after.channel.category
+        # The bot needs these permissions where the temporary channel is created
+        permissions = (category or after.channel).permissions_for(guild.me)
+        missing = [name for name in ("manage_channels", "move_members", "connect") if not getattr(permissions, name)]
+        if missing:
+            Log.warn(f"TEMPORARY CHANNEL on {guild.id}: missing permissions {', '.join(missing)} in {category or after.channel}")
+            return
+        try:
             overwrites = {
                 guild.default_role: disnake.PermissionOverwrite(connect=True),
                 member: disnake.PermissionOverwrite(connect=True, manage_channels=True)
             }
-            channel = await category.create_voice_channel(name=member.display_name, overwrites=overwrites, user_limit=10)
+            channel = await guild.create_voice_channel(name=member.display_name, category=category, overwrites=overwrites, user_limit=10)
+            self.temp_channels[channel.id] = asyncio.get_event_loop().time()
             Log.log(f'TEMPORARY CHANNEL CREATED: {channel.name} (ID: {channel.id}) on {guild.name} (ID: {guild.id})')
             await member.move_to(channel)
-            self.temp_channels[channel.id] = asyncio.get_event_loop().time()
+        except disnake.HTTPException as e:
+            Log.warn(f"TEMPORARY CHANNEL on {guild.id}: failed to create or move ({e})")
+
     async def delete_temporary_channels(self):
         await self.bot.wait_until_ready()
         while not self.bot.is_closed():
