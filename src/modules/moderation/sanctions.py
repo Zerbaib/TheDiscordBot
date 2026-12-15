@@ -23,7 +23,7 @@ class Sanctions(commands.Cog):
 
     @commands.Cog.listener()
     async def on_ready(self):
-        Log.info('🔩 /timeout /untimeout /kick /ban /unban have been loaded')
+        Log.info('🔩 /timeout /untimeout /kick /softban /ban /unban have been loaded')
         # on_ready fires again on reconnect: only start the loop once
         if not self.check_tempbans.is_running():
             self.check_tempbans.start()
@@ -147,6 +147,35 @@ class Sanctions(commands.Cog):
             Log.log(f"{sanction.upper()} on {inter.guild.id} user {user.id} by {inter.author.id} (case {caseId})")
         except Exception as e:
             Log.error("Failed to execute /ban")
+            Log.error(e)
+            await inter.send(embed=error(e), ephemeral=True)
+
+    @commands.slash_command(name="softban", description="Kick a member and delete their recent messages", default_member_permissions=disnake.Permissions(ban_members=True), contexts=guildOnly)
+    async def softban(
+        self,
+        inter: disnake.ApplicationCommandInteraction,
+        member: disnake.Member = commands.Param(description="Member to softban"),
+        delete_messages: int = commands.Param(default=168, choices={"Last hour": 1, "Last 24 hours": 24, "Last 7 days": 168}, description="Messages to delete"),
+        reason: str = commands.Param(default=None, max_length=512, description="Reason of the softban")
+    ):
+        try:
+            lang = get_language_file(inter.guild.preferred_locale)
+            reason = reason or lang["Moderation"]["noReason"]
+            errorKey = check_target(inter, member)
+            if errorKey:
+                return await inter.response.send_message(embed=mod_error(lang, errorKey), ephemeral=True)
+            await inter.response.defer()
+
+            # Ban + immediate unban: the member is kicked and their messages are deleted
+            await dm_sanction(inter.guild, member, "softban", reason)
+            await inter.guild.ban(member, clean_history_duration=timedelta(hours=delete_messages), reason=f"{inter.author}: {reason}")
+            await inter.guild.unban(member, reason=f"{inter.author}: softban")
+            caseId = add_sanction(inter.guild, member, inter.author, "softban", reason)
+            await inter.edit_original_response(embed=mod_success(lang, "softban", member, caseId, reason))
+            await log_sanction(inter.guild, member, inter.author, "softban", reason, caseId)
+            Log.log(f"SOFTBAN on {inter.guild.id} user {member.id} by {inter.author.id} (case {caseId})")
+        except Exception as e:
+            Log.error("Failed to execute /softban")
             Log.error(e)
             await inter.send(embed=error(e), ephemeral=True)
 

@@ -114,7 +114,8 @@
             "kick": "Kick",
             "ban": "Ban",
             "tempban": "Temporary ban",
-            "unban": "Unban"
+            "unban": "Unban",
+            "softban": "Softban"
         },
         "success": {
             "title": "✅ {action}",
@@ -156,7 +157,8 @@
             "notBanned": "This user is not banned.",
             "notTimedOut": "This member is not timed out.",
             "notFound": "No sanction found with the case number `#{id}`."
-        }
+        },
+        "autoReason": "Automatic sanction: {count} warns"
     },
     "Logs": {
         "fields": {
@@ -308,7 +310,7 @@
             },
             "moderation": {
                 "name": "Moderation",
-                "description": "Sanctions, history and message cleaning."
+                "description": "Sanctions, automatic sanctions, history and cleanup."
             },
             "managements": {
                 "name": "Management",
@@ -331,5 +333,15 @@
                 "description": "Commands reserved to the bot owner."
             }
         }
+    },
+    "AutoSanction": {
+        "title": "⚙️ Automatic sanctions",
+        "line": "**{warns}** warn(s) → {action}",
+        "empty": "No rule yet. Add one with `/autosanction add`.",
+        "added": "✅ At **{warns}** warn(s), the member will receive: {action}.",
+        "removed": "🗑️ The rule at **{warns}** warn(s) has been removed.",
+        "notFound": "No rule for **{warns}** warn(s).",
+        "tooMany": "You can't have more than {max} rules.",
+        "applied": "⚙️ Automatic sanction for {user}: **{action}** (case `#{id}`)"
     }
 }
