@@ -79,3 +79,5 @@ CREATE TABLE IF NOT EXISTS auto_sanctions (
     duration INT,
     PRIMARY KEY (guildID, warns)
 );
+
+ALTER TABLE guilds ADD COLUMN IF NOT EXISTS ticket_panel_channel BIGINT UNSIGNED;

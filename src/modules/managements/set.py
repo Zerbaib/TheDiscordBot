@@ -1,9 +1,20 @@
 import disnake
 from disnake.ext import commands
-from src.data.var import keys, keys_values
 from src.utils.error import error_embed as error
+from src.utils.guildconfig import format_config, set_config, settings
+from src.utils.lang import get_language_file
 from src.utils.logger import Log
-from src.utils.saver import Saver
+
+guildOnly = disnake.InteractionContextTypes(guild=True)
+resetChoices = {
+    "Welcome channel": "welcome_channel",
+    "Leave channel": "leave_channel",
+    "Log channel": "log_channel",
+    "Voice creation channel": "voice_table_channel",
+    "Ticket category": "ticket_category",
+    "Ticket panel channel": "ticket_panel_channel",
+    "Support role": "support_role",
+}
 
 
 class Set(commands.Cog):
@@ -13,84 +24,54 @@ class Set(commands.Cog):
     @commands.Cog.listener()
     async def on_ready(self):
         Log.info('🔩 /set has been loaded')
+
+    async def save(self, inter, key, target):
+        """
+        Save a setting and answer with the new config
+        """
+        try:
+            lang = get_language_file(inter.guild.preferred_locale)
+            texts = lang["Config"]
+            set_config(inter.guild.id, key, target.id if target else None)
+            description = texts["updated"].format(key=texts["keys"][key], value=target.mention if target else texts["notSet"])
+            embed = disnake.Embed(title=texts["title"], description=description, color=disnake.Color.green())
+            embed.add_field(name=texts["current"], value=format_config(inter.guild, lang), inline=False)
+            await inter.response.send_message(embed=embed, ephemeral=True)
+            Log.log(f"SETTING on {inter.guild.id} [+] {key} = {target.id if target else None} by {inter.author.id}")
+        except Exception as e:
+            Log.error(f"Failed to execute /set ({key})")
+            Log.error(e)
+            await inter.send(embed=error(e), ephemeral=True)
+
+    @commands.slash_command(name="set", description="Configure the bot", default_member_permissions=disnake.Permissions(administrator=True), contexts=guildOnly)
+    async def set(self, inter):
         pass
 
-    @commands.slash_command(name="set", description="Configure the bot")
-    async def set(self, inter: disnake.ApplicationCommandInteraction, key=None, value=None):
-        try:
-            value = int(value)
-        except:
-            embed = disnake.Embed(
-                title='Error',
-                description='Value must be an integer.',
-                color=disnake.Color.red()
-            )
-            await inter.response.send_message(embed=embed)
+    @set.sub_command(name="welcome", description="Channel where the new members are welcomed")
+    async def welcome(self, inter, channel: disnake.TextChannel = commands.Param(description="Welcome channel")):
+        await self.save(inter, "welcome_channel", channel)
+
+    @set.sub_command(name="leave", description="Channel where the departures are announced")
+    async def leave(self, inter, channel: disnake.TextChannel = commands.Param(description="Leave channel")):
+        await self.save(inter, "leave_channel", channel)
+
+    @set.sub_command(name="logs", description="Channel of the server logs and sanctions")
+    async def logs(self, inter, channel: disnake.TextChannel = commands.Param(description="Log channel")):
+        await self.save(inter, "log_channel", channel)
+
+    @set.sub_command(name="voice", description="Voice channel to join to create a temporary voice channel")
+    async def voice(self, inter, channel: disnake.VoiceChannel = commands.Param(description="Voice creation channel")):
+        await self.save(inter, "voice_table_channel", channel)
+
+    @set.sub_command(name="support", description="Role of the support team (access to the tickets)")
+    async def support(self, inter, role: disnake.Role = commands.Param(description="Support role")):
+        await self.save(inter, "support_role", role)
+
+    @set.sub_command(name="reset", description="Unset a setting")
+    async def reset(self, inter, setting: str = commands.Param(choices=resetChoices, description="Setting to unset")):
+        if setting not in settings:
             return
-        try:
-            key = str(key)
-        except:
-            embed = disnake.Embed(
-                title='Error',
-                description='Key must be a string.',
-                color=disnake.Color.red()
-            )
-            await inter.response.send_message(embed=embed)
-            return
-        try:
-            user = inter.author
-            if not user.guild_permissions.administrator:
-                embed = disnake.Embed(
-                    title='Error',
-                    description='You must have the `Administrator` permission to use this command.',
-                    color=disnake.Color.red()
-                )
-                await inter.response.send_message(embed=embed, ephemeral=True)
-                return
-            if key not in keys:
-                embed = disnake.Embed(
-                    title='Error',
-                    description=f'Invalid key. Available keys: {", ".join(keys.keys())}\nExample: `/set ticket_category 123456789012345678`',
-                    color=disnake.Color.red()
-                )
-                await inter.response.send_message(embed=embed, ephemeral=True)
-                return
-
-            if not Saver.fetch("guilds", [f"guild_id = {inter.guild.id}"]):
-                data = {
-                    "guild_id": inter.guild.id,
-                    "ticket_category": 0,
-                    "support_role": 0,
-                    "welcome_channel": 0,
-                    "leave_channel": 0,
-                    "voice_table_channel": 0
-                }
-                Saver.save("guilds", data)
-
-            Saver.update(f"guilds", [f"guild_id = {inter.guild.id}"], {key: value})
-            embed = disnake.Embed(
-                title='Success',
-                description=f'{keys[key]} has been set to ``{value}``.',
-                color=disnake.Color.green()
-            )
-
-            guild = inter.guild
-            config = Saver.fetch("guilds", [f"guild_id = {guild.id}"])[0]
-            categoryName = guild.get_channel(config[keys_values["ticket_category"]]).name if config[keys_values["ticket_category"]] else 'None'
-            supportRole = guild.get_role(config[keys_values["support_role"]])
-            supportRoleName = supportRole.mention if supportRole else '``None``'
-            welcomeChannelName = guild.get_channel(config[keys_values["welcome_channel"]]).mention if config[keys_values["welcome_channel"]] else '``None``'
-            leaveChannelName = guild.get_channel(config[keys_values["leave_channel"]]).mention if config[keys_values["leave_channel"]] else '``None``'
-            voiceTableChannelName = guild.get_channel(config[keys_values["voice_table_channel"]]).mention if config[keys_values["voice_table_channel"]] else '``None``'
-            logChannel = guild.get_channel(config[keys_values["log_channel"]] or 0)
-            logChannelName = logChannel.mention if logChannel else '``None``'
-            embed.add_field(name='Configuration', value=f"Ticket Category: {categoryName}\nSupport Role: {supportRoleName}\nWelcome Channel: {welcomeChannelName}\nLeave Channel: {leaveChannelName}\nVoice Table Channel: {voiceTableChannelName}\nLog Channel: {logChannelName}")
-            await inter.response.send_message(embed=embed, ephemeral=True)
-            Log.log(f'SETTING on {inter.guild.id} [+] {keys[key]} has been set to {value}.')
-        except Exception as e:
-            Log.error("Failed to execute /set")
-            Log.error(e)
-            await inter.response.send_message(embed=error(e))
+        await self.save(inter, setting, None)
 
 def setup(bot):
     bot.add_cog(Set(bot))

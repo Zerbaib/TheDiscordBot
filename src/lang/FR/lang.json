@@ -343,5 +343,23 @@
         "notFound": "Aucune règle pour **{warns}** avertissement(s).",
         "tooMany": "Vous ne pouvez pas avoir plus de {max} règles.",
         "applied": "⚙️ Sanction automatique pour {user} : **{action}** (sanction `#{id}`)"
+    },
+    "Config": {
+        "title": "🔧 Configuration",
+        "showTitle": "🔧 Configuration de {guild}",
+        "updated": "**{key}** : {value}",
+        "current": "Configuration actuelle",
+        "notSet": "`Non défini`",
+        "line": "**{key} :** {value}",
+        "footer": "Modifiez avec /set et /ticket setup",
+        "keys": {
+            "welcome_channel": "Salon de bienvenue",
+            "leave_channel": "Salon des départs",
+            "log_channel": "Salon des logs",
+            "voice_table_channel": "Salon vocal de création",
+            "ticket_category": "Catégorie des tickets",
+            "ticket_panel_channel": "Salon du panneau de tickets",
+            "support_role": "Rôle support"
+        }
     }
 }
