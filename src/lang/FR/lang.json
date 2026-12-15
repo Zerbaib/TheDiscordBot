@@ -41,6 +41,19 @@
                 "invalidAmount": "Vous ne pouvez pas miser moins de 1 pièce.",
                 "invalidChoice": "Veuillez choisir une option valide."
             }
+        },
+        "slot": {
+            "title": "🎰 Machine à sous",
+            "spinning": "Ça tourne...",
+            "win": "🎉 Vous avez gagné `{win}` pièces !",
+            "lose": "😢 Vous avez perdu `{bet}` pièces.",
+            "result": "Résultat",
+            "footer": "Utilisateur : {displayName} | Solde : {userBal} pièces",
+            "errors": {
+                "title": "⚠️ Erreur ⚠️",
+                "invalidAmount": "Vous ne pouvez pas miser moins de 1 pièce.",
+                "noCoins": "Vous n'avez pas assez de pièces pour jouer."
+            }
         }
     },
     "Economy": {
@@ -423,5 +436,46 @@
             "notTicket": "Ce salon n'est pas un ticket ouvert.",
             "noPermission": "Seuls l'auteur du ticket et l'équipe support peuvent le fermer."
         }
+    },
+    "Profile": {
+        "title": "✅ Profil du bot",
+        "nickname": "Mon surnom est maintenant **{nickname}**.",
+        "nicknameReset": "Mon surnom a été réinitialisé."
+    },
+    "Info": {
+        "server": "Informations : {name}",
+        "user": "Informations : {name}",
+        "requestedBy": "Demandé par {user}",
+        "none": "Aucun",
+        "fields": {
+            "serverId": "ID du serveur",
+            "owner": "Propriétaire",
+            "members": "Membres",
+            "roles": "Rôles",
+            "emojis": "Emojis",
+            "boosts": "Boosts",
+            "createdAt": "Créé le",
+            "username": "Nom d'utilisateur",
+            "userId": "ID",
+            "nickname": "Surnom",
+            "accountCreated": "Compte créé le",
+            "joinedServer": "A rejoint le",
+            "topRole": "Rôle le plus haut"
+        }
+    },
+    "Joke": {
+        "title": "🃏 Blague",
+        "jokes": [
+            "Pourquoi les plongeurs plongent-ils toujours en arrière ? Parce que sinon ils tombent dans le bateau.",
+            "Que dit un escargot quand il croise une limace ? « Oh, un naturiste ! »",
+            "Qu'est-ce qu'un crocodile qui surveille la pharmacie ? Un Lacoste garde.",
+            "Pourquoi les poissons détestent l'ordinateur ? Parce qu'ils ont peur du net.",
+            "Quel est le comble pour un électricien ? De ne pas être au courant.",
+            "Que fait une fraise sur un cheval ? Tagada tagada.",
+            "Pourquoi le livre de maths est-il triste ? Parce qu'il a trop de problèmes.",
+            "Comment appelle-t-on un chat tombé dans un pot de peinture le jour de Noël ? Un chat-peint de Noël.",
+            "Qu'est-ce qui est jaune et qui attend ? Jonathan.",
+            "Quel est le sport le plus silencieux ? Le parachute."
+        ]
     }
 }

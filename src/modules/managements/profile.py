@@ -1,7 +1,7 @@
 import disnake
 from disnake.ext import commands
-from src.data.var import key_profile
 from src.utils.error import error_embed as error
+from src.utils.lang import get_language_file
 from src.utils.logger import Log
 
 
@@ -12,70 +12,28 @@ class ProfileCommand(commands.Cog):
     @commands.Cog.listener()
     async def on_ready(self):
         Log.info('🔩 /profile has been loaded')
+
+    @commands.slash_command(name="profile", description="Customize the bot on this server", default_member_permissions=disnake.Permissions(administrator=True), contexts=disnake.InteractionContextTypes(guild=True))
+    async def profile(self, inter):
         pass
 
-    @commands.slash_command(name="profile", description="Costomize the bot")
-    async def profile(self, ctx, setting: str = None, value: str = None):
-        user = ctx.author
-        guild = ctx.guild
-        if not user.guild_permissions.administrator:
-            embed = disnake.Embed(
-                title='Error',
-                description='You must be the owner of the server to use this command.',
-                color=disnake.Color.red()
-            )
-            await ctx.send(embed=embed)
-            return
+    @profile.sub_command(name="nickname", description="Change the nickname of the bot on this server")
+    async def nickname(
+        self,
+        inter: disnake.ApplicationCommandInteraction,
+        nickname: str = commands.Param(default=None, max_length=32, description="New nickname (empty = reset)")
+    ):
         try:
-            if setting not in key_profile:
-                embed = disnake.Embed(
-                    title='Error',
-                    description=f'Invalid key. Available keys: {", ".join(key_profile.keys())}\nExample: `/profile avatarURL https://example.com/image.png`',
-                    color=disnake.Color.red()
-                )
-                await ctx.send(embed=embed)
-                return
-            if setting == "avatarURL":
-                if not value.startswith("http") or not value.endswith((".png", ".jpg", ".jpeg")):
-                    embed = disnake.Embed(
-                        title='Error',
-                        description='The avatar URL must be a link to an image (png, jpg, jpeg).',
-                        color=disnake.Color.red()
-                    )
-                    await ctx.send(embed=embed)
-                    return
-                #await bot.user.edit(avatar=requests.get(value).content)
-                #await ctx.guild.me.edit(avatar=requests.get(value).content)
-                embed = disnake.Embed(
-                    #title='Success',
-                    #description=f'Avatar has been updated.',
-                    #color=disnake.Color.green()
-                    title='Error',
-                    description='This feature is currently disabled.',
-                    color=disnake.Color.red()
-                )
-                Log.info(f'PROFILE BOT avatar has been updated by {user.name} in {guild.name}')
-                await ctx.send(embed=embed)
-            elif setting == "nickname":
-                await ctx.guild.me.edit(nick=value)
-                embed = disnake.Embed(
-                    title='Success',
-                    description=f'Nickname has been updated.',
-                    color=disnake.Color.green()
-                )
-                Log.info(f'PROFILE BOT nickname has been updated by {user.name} in {guild.name}')
-                await ctx.send(embed=embed)
-            else:
-                embed = disnake.Embed(
-                    title='Error',
-                    description='An error occured.',
-                    color=disnake.Color.red()
-                )
-                await ctx.send(embed=embed)
+            texts = get_language_file(inter.guild.preferred_locale)["Profile"]
+            await inter.guild.me.edit(nick=nickname)
+            description = texts["nickname"].format(nickname=nickname) if nickname else texts["nicknameReset"]
+            embed = disnake.Embed(title=texts["title"], description=description, color=disnake.Color.green())
+            await inter.response.send_message(embed=embed, ephemeral=True)
+            Log.info(f'PROFILE BOT nickname has been updated by {inter.author.name} in {inter.guild.name}')
         except Exception as e:
-            Log.error("Failed to execute /profile")
+            Log.error("Failed to execute /profile nickname")
             Log.error(e)
-            await ctx.send(embed=error(e))
+            await inter.send(embed=error(e), ephemeral=True)
 
 def setup(bot):
     bot.add_cog(ProfileCommand(bot))

@@ -112,14 +112,6 @@ emojisID = {
     "champion3": 1318560853624098876,
     "grandchampion": 1318560972478349352
 }
-key_profile = {
-    'avatarURL': 'Avatar URL',
-    'nickname': 'Nickname'
-}
-key_profile_values = {
-    'avatarURL': 2,
-    'nickname': 3
-}
 data = {
     "token": "your_token",
     "prefix": "your_prefix",

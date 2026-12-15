@@ -41,6 +41,19 @@
                 "invalidAmount": "You can't bet less than 1 coin.",
                 "invalidChoice": "Please choose a valid option."
             }
+        },
+        "slot": {
+            "title": "🎰 Slot Machine",
+            "spinning": "It's spinning...",
+            "win": "🎉 You won `{win}` coins!",
+            "lose": "😢 You lost `{bet}` coins.",
+            "result": "Result",
+            "footer": "User: {displayName} | Balance: {userBal} coins",
+            "errors": {
+                "title": "⚠️ Error ⚠️",
+                "invalidAmount": "You can't bet less than 1 coin.",
+                "noCoins": "You don't have enough coins to bet."
+            }
         }
     },
     "Economy": {
@@ -423,5 +436,46 @@
             "notTicket": "This channel is not an open ticket.",
             "noPermission": "Only the author of the ticket and the support team can close it."
         }
+    },
+    "Profile": {
+        "title": "✅ Bot profile",
+        "nickname": "My nickname is now **{nickname}**.",
+        "nicknameReset": "My nickname has been reset."
+    },
+    "Info": {
+        "server": "Server info: {name}",
+        "user": "User info: {name}",
+        "requestedBy": "Requested by {user}",
+        "none": "None",
+        "fields": {
+            "serverId": "Server ID",
+            "owner": "Owner",
+            "members": "Members",
+            "roles": "Roles",
+            "emojis": "Emojis",
+            "boosts": "Boosts",
+            "createdAt": "Created on",
+            "username": "Username",
+            "userId": "User ID",
+            "nickname": "Nickname",
+            "accountCreated": "Account created",
+            "joinedServer": "Joined the server",
+            "topRole": "Top role"
+        }
+    },
+    "Joke": {
+        "title": "🃏 Joke",
+        "jokes": [
+            "Why did the scarecrow win an award? Because he was outstanding in his field!",
+            "I told my wife she was drawing her eyebrows too high. She looked surprised.",
+            "Why don’t scientists trust atoms? Because they make up everything!",
+            "I would tell you a construction pun, but I’m still working on it.",
+            "Have you heard about the restaurant on the moon? Great food, no atmosphere.",
+            "Did you hear about the mathematician who’s afraid of negative numbers? He'll stop at nothing to avoid them!",
+            "Parallel lines have so much in common… it’s a shame they’ll never meet.",
+            "What do you call fake spaghetti? An impasta!",
+            "Want to hear a joke about paper? Never mind, it’s tearable.",
+            "I only know 25 letters of the alphabet. I don’t know y."
+        ]
     }
 }
