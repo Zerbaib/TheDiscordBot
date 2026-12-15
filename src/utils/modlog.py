@@ -1,6 +1,8 @@
 import time
+from datetime import timedelta
 
 import disnake
+from src.utils.duration import format_duration
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.saver import Saver
@@ -13,7 +15,12 @@ sanctionColors = {
     "ban": disnake.Color.red(),
     "tempban": disnake.Color.red(),
     "unban": disnake.Color.green(),
+    "softban": disnake.Color.orange(),
 }
+
+# Actions an auto-sanction rule can trigger (see /autosanction)
+autoActions = ("timeout", "kick", "tempban", "ban")
+maxTimeout = 28 * 24 * 60 * 60
 
 
 def get_log_channel(guild):
@@ -150,3 +157,51 @@ def check_target(inter, member):
     if member.top_role >= guild.me.top_role:
         return "botHierarchy"
     return None
+
+
+def count_warns(guild, user):
+    """
+    Count the warns of a member still in the history
+    """
+    rows = Saver.query("SELECT COUNT(*) FROM sanctions WHERE guildID = %s AND userID = %s AND type = 'warn'", (guild.id, user.id))
+    return rows[0][0] if rows else 0
+
+
+async def apply_auto_sanction(guild, member):
+    """
+    Apply the auto-sanction rule matching the number of warns of the member, if any
+
+    Returns:
+        tuple: (action, caseId, duration text) of the applied sanction, None if no rule matched
+    """
+    warns = count_warns(guild, member)
+    rows = Saver.query("SELECT action, duration FROM auto_sanctions WHERE guildID = %s AND warns = %s", (guild.id, warns))
+    if not rows:
+        return None
+    action, seconds = rows[0]
+    if action in ("timeout", "kick", "ban", "tempban") and member.top_role >= guild.me.top_role:
+        Log.warn(f"AUTOSANCTION on {guild.id} user {member.id}: member above the bot, {action} skipped")
+        return None
+
+    lang = get_language_file(guild.preferred_locale)
+    reason = lang["Moderation"]["autoReason"].format(count=warns)
+    until = int(time.time()) + seconds if seconds else None
+    durationText = format_duration(seconds) if seconds else None
+    auditReason = f"{guild.me}: {reason}"
+
+    if action == "timeout":
+        await member.timeout(duration=min(seconds, maxTimeout), reason=auditReason)
+        await dm_sanction(guild, member, action, reason, until)
+    elif action == "kick":
+        await dm_sanction(guild, member, action, reason)
+        await member.kick(reason=auditReason)
+    elif action in ("ban", "tempban"):
+        await dm_sanction(guild, member, action, reason, until)
+        await guild.ban(member, clean_history_duration=timedelta(0), reason=auditReason)
+    else:
+        return None
+
+    caseId = add_sanction(guild, member, guild.me, action, reason, until)
+    await log_sanction(guild, member, guild.me, action, reason, caseId, durationText)
+    Log.log(f"AUTOSANCTION {action.upper()} on {guild.id} user {member.id} after {warns} warns (case {caseId})")
+    return action, caseId, durationText

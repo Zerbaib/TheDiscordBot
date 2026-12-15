@@ -71,3 +71,11 @@ CREATE TABLE IF NOT EXISTS giveaway_entries (
     userID BIGINT UNSIGNED NOT NULL,
     PRIMARY KEY (messageID, userID)
 );
+
+CREATE TABLE IF NOT EXISTS auto_sanctions (
+    guildID BIGINT UNSIGNED NOT NULL,
+    warns INT NOT NULL,
+    action VARCHAR(20) NOT NULL,
+    duration INT,
+    PRIMARY KEY (guildID, warns)
+);

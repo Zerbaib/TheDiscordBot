@@ -114,7 +114,8 @@
             "kick": "Expulsion",
             "ban": "Bannissement",
             "tempban": "Bannissement temporaire",
-            "unban": "Débannissement"
+            "unban": "Débannissement",
+            "softban": "Softban"
         },
         "success": {
             "title": "✅ {action}",
@@ -156,7 +157,8 @@
             "notBanned": "Cet utilisateur n'est pas banni.",
             "notTimedOut": "Ce membre n'est pas exclu.",
             "notFound": "Aucune sanction trouvée avec le numéro `#{id}`."
-        }
+        },
+        "autoReason": "Sanction automatique : {count} avertissements"
     },
     "Logs": {
         "fields": {
@@ -308,7 +310,7 @@
             },
             "moderation": {
                 "name": "Modération",
-                "description": "Sanctions, historique et nettoyage des messages."
+                "description": "Sanctions, sanctions automatiques, historique et nettoyage."
             },
             "managements": {
                 "name": "Gestion",
@@ -331,5 +333,15 @@
                 "description": "Commandes réservées au propriétaire du bot."
             }
         }
+    },
+    "AutoSanction": {
+        "title": "⚙️ Sanctions automatiques",
+        "line": "**{warns}** avertissement(s) → {action}",
+        "empty": "Aucune règle. Ajoutez-en une avec `/autosanction add`.",
+        "added": "✅ À **{warns}** avertissement(s), le membre recevra : {action}.",
+        "removed": "🗑️ La règle à **{warns}** avertissement(s) a été supprimée.",
+        "notFound": "Aucune règle pour **{warns}** avertissement(s).",
+        "tooMany": "Vous ne pouvez pas avoir plus de {max} règles.",
+        "applied": "⚙️ Sanction automatique pour {user} : **{action}** (sanction `#{id}`)"
     }
 }

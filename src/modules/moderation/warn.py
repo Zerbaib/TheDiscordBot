@@ -3,7 +3,7 @@ from disnake.ext import commands
 from src.utils.error import error_embed as error
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
-from src.utils.modlog import add_sanction, check_target, dm_sanction, log_sanction, mod_error, mod_success
+from src.utils.modlog import add_sanction, apply_auto_sanction, check_target, dm_sanction, log_sanction, mod_error, mod_success
 from src.utils.saver import Saver
 
 guildOnly = disnake.InteractionContextTypes(guild=True)
@@ -37,6 +37,12 @@ class Warn(commands.Cog):
             await inter.edit_original_response(embed=mod_success(lang, "warn", member, caseId, reason))
             await log_sanction(inter.guild, member, inter.author, "warn", reason, caseId)
             Log.log(f"WARN on {inter.guild.id} user {member.id} by {inter.author.id} (case {caseId})")
+
+            auto = await apply_auto_sanction(inter.guild, member)
+            if auto:
+                action, autoCaseId, durationText = auto
+                actionName = lang["Moderation"]["actions"][action] + (f" ({durationText})" if durationText else "")
+                await inter.followup.send(lang["AutoSanction"]["applied"].format(user=member.mention, action=actionName, id=autoCaseId))
         except Exception as e:
             Log.error("Failed to execute /warn")
             Log.error(e)
