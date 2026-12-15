@@ -81,3 +81,29 @@ CREATE TABLE IF NOT EXISTS auto_sanctions (
 );
 
 ALTER TABLE guilds ADD COLUMN IF NOT EXISTS ticket_panel_channel BIGINT UNSIGNED;
+ALTER TABLE guilds ADD COLUMN IF NOT EXISTS ticket_panel_message BIGINT UNSIGNED;
+
+CREATE TABLE IF NOT EXISTS ticket_types (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    guildID BIGINT UNSIGNED NOT NULL,
+    name VARCHAR(80) NOT NULL,
+    emoji VARCHAR(64),
+    description VARCHAR(100),
+    INDEX idx_ticket_types_guild (guildID)
+);
+
+CREATE TABLE IF NOT EXISTS tickets (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    guildID BIGINT UNSIGNED NOT NULL,
+    number INT NOT NULL,
+    channelID BIGINT UNSIGNED NOT NULL,
+    ownerID BIGINT UNSIGNED NOT NULL,
+    typeName VARCHAR(80),
+    createdAt INT NOT NULL,
+    closedAt INT,
+    closedBy BIGINT UNSIGNED,
+    closeReason TEXT,
+    open TINYINT DEFAULT 1,
+    INDEX idx_tickets_guild (guildID, number),
+    INDEX idx_tickets_channel (channelID)
+);

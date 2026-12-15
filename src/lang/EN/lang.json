@@ -318,7 +318,7 @@
             },
             "ticket": {
                 "name": "Ticket",
-                "description": "Contact the support team."
+                "description": "Ticket panel, types and closing with transcript."
             },
             "fun": {
                 "name": "Fun",
@@ -360,6 +360,68 @@
             "ticket_category": "Ticket category",
             "ticket_panel_channel": "Ticket panel channel",
             "support_role": "Support role"
+        }
+    },
+    "Ticket": {
+        "panel": {
+            "title": "🎫 Support",
+            "description": "Need help? Pick the type of ticket below, a private channel will be created with the team.",
+            "line": "{emoji} **{name}**{description}",
+            "defaultButton": "Open a ticket",
+            "footer": "{count} type(s) of ticket available"
+        },
+        "types": {
+            "title": "🎫 Ticket types ({count})",
+            "empty": "No type yet. The panel shows an \"Open a ticket\" button. Add some with `/ticket type add`.",
+            "added": "✅ Type **{name}** added, the panel has been updated.",
+            "removed": "🗑️ Type **{name}** removed, the panel has been updated."
+        },
+        "setupDone": "✅ Tickets will be created in **{category}**. Panel sent: {link}",
+        "panelSent": "✅ Panel sent: {link}",
+        "topic": "Ticket #{number} • {type} • opened by {user} ({id})",
+        "welcome": {
+            "title": "🎫 Ticket #{number} • {type}",
+            "description": "Hello {user}! Describe your request, a team member will answer you.\n\nClick **Close** once it's solved.",
+            "footer": "A transcript will be sent when the ticket is closed"
+        },
+        "closeButton": "Close",
+        "created": "✅ Your ticket #{number} has been created: {channel}",
+        "modal": {
+            "title": "Close the ticket",
+            "label": "Reason for closing",
+            "placeholder": "Optional"
+        },
+        "closingBy": "🔒 Ticket closed by {user}\n**Reason:** {reason}",
+        "closing": "Deleting the channel in {seconds} seconds...",
+        "closed": {
+            "title": "🔒 Ticket #{number} closed",
+            "server": "Server",
+            "type": "Type",
+            "messages": "Messages",
+            "openedBy": "Opened by",
+            "closedBy": "Closed by",
+            "duration": "Duration",
+            "reason": "Reason"
+        },
+        "transcript": {
+            "header": "Transcript of ticket #{number} on {guild}",
+            "type": "Type: {type}",
+            "opened": "Opened by: {user} on {date} UTC",
+            "closed": "Closed by: {user} on {date} UTC",
+            "reason": "Reason: {reason}",
+            "attachment": "Attachment"
+        },
+        "errors": {
+            "title": "⚠️ Error ⚠️",
+            "notConfigured": "Tickets are not configured. An administrator must use `/ticket setup`.",
+            "typeGone": "This type of ticket doesn't exist anymore.",
+            "alreadyOpen": "You already have an open ticket: {channel}",
+            "invalidEmoji": "Invalid emoji. Use a Unicode emoji (🎫) or an emoji of the server.",
+            "tooManyTypes": "You can't have more than {max} types of ticket.",
+            "typeExists": "The type **{name}** already exists.",
+            "typeNotFound": "No type named **{name}**.",
+            "notTicket": "This channel is not an open ticket.",
+            "noPermission": "Only the author of the ticket and the support team can close it."
         }
     }
 }
