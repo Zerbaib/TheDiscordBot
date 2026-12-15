@@ -318,7 +318,7 @@
             },
             "ticket": {
                 "name": "Ticket",
-                "description": "Contacter l'équipe de support."
+                "description": "Panneau de tickets, types et fermeture avec transcript."
             },
             "fun": {
                 "name": "Fun",
@@ -360,6 +360,68 @@
             "ticket_category": "Catégorie des tickets",
             "ticket_panel_channel": "Salon du panneau de tickets",
             "support_role": "Rôle support"
+        }
+    },
+    "Ticket": {
+        "panel": {
+            "title": "🎫 Support",
+            "description": "Besoin d'aide ? Choisissez le type de ticket ci-dessous, un salon privé sera créé avec l'équipe.",
+            "line": "{emoji} **{name}**{description}",
+            "defaultButton": "Ouvrir un ticket",
+            "footer": "{count} type(s) de ticket disponible(s)"
+        },
+        "types": {
+            "title": "🎫 Types de ticket ({count})",
+            "empty": "Aucun type. Le panneau affiche un bouton « Ouvrir un ticket ». Ajoutez-en avec `/ticket type add`.",
+            "added": "✅ Type **{name}** ajouté, le panneau a été mis à jour.",
+            "removed": "🗑️ Type **{name}** supprimé, le panneau a été mis à jour."
+        },
+        "setupDone": "✅ Les tickets seront créés dans **{category}**. Panneau envoyé : {link}",
+        "panelSent": "✅ Panneau envoyé : {link}",
+        "topic": "Ticket #{number} • {type} • ouvert par {user} ({id})",
+        "welcome": {
+            "title": "🎫 Ticket #{number} • {type}",
+            "description": "Bonjour {user} ! Décrivez votre demande, un membre de l'équipe va vous répondre.\n\nCliquez sur **Fermer** quand c'est réglé.",
+            "footer": "Un transcript sera envoyé à la fermeture"
+        },
+        "closeButton": "Fermer",
+        "created": "✅ Votre ticket #{number} a été créé : {channel}",
+        "modal": {
+            "title": "Fermer le ticket",
+            "label": "Raison de la fermeture",
+            "placeholder": "Facultatif"
+        },
+        "closingBy": "🔒 Ticket fermé par {user}\n**Raison :** {reason}",
+        "closing": "Suppression du salon dans {seconds} secondes...",
+        "closed": {
+            "title": "🔒 Ticket #{number} fermé",
+            "server": "Serveur",
+            "type": "Type",
+            "messages": "Messages",
+            "openedBy": "Ouvert par",
+            "closedBy": "Fermé par",
+            "duration": "Durée",
+            "reason": "Raison"
+        },
+        "transcript": {
+            "header": "Transcript du ticket #{number} sur {guild}",
+            "type": "Type : {type}",
+            "opened": "Ouvert par : {user} le {date} UTC",
+            "closed": "Fermé par : {user} le {date} UTC",
+            "reason": "Raison : {reason}",
+            "attachment": "Pièce jointe"
+        },
+        "errors": {
+            "title": "⚠️ Erreur ⚠️",
+            "notConfigured": "Les tickets ne sont pas configurés. Un administrateur doit utiliser `/ticket setup`.",
+            "typeGone": "Ce type de ticket n'existe plus.",
+            "alreadyOpen": "Vous avez déjà un ticket ouvert : {channel}",
+            "invalidEmoji": "Emoji invalide. Utilisez un emoji Unicode (🎫) ou un emoji du serveur.",
+            "tooManyTypes": "Vous ne pouvez pas avoir plus de {max} types de ticket.",
+            "typeExists": "Le type **{name}** existe déjà.",
+            "typeNotFound": "Aucun type nommé **{name}**.",
+            "notTicket": "Ce salon n'est pas un ticket ouvert.",
+            "noPermission": "Seuls l'auteur du ticket et l'équipe support peuvent le fermer."
         }
     }
 }
