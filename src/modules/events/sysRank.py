@@ -101,9 +101,9 @@ class sysRank(commands.Cog):
                 await asyncio.sleep(50)
                 currentTime = datetime.datetime.now().time()
                 if currentTime.hour == 23 and currentTime.minute == 00:
-                    usersData = Saver.query("SELECT userID, xp, rate FROM ranking")
+                    usersData = Saver.query("SELECT guildID, userID, xp FROM ranking") or []
                     for userData in usersData:
-                        userId, xp = userData[0], userData[1]
+                        guildId, userId, xp = userData[0], userData[1], userData[2] or 0
                         if xp <= 0:
                             xp = 0
                         elif 0 < xp <= 50:
@@ -123,8 +123,8 @@ class sysRank(commands.Cog):
                             if xp >= value:
                                 grade = g
                         if grade:
-                            Saver.update(self.dataTables, [f"userID = {userId}"], {"grade": grade})
-                        Saver.update(self.dataTables, [f"userID = {userId}"], {"xp": xp, "rate": rateLimitXpDaily})
+                            Saver.update(self.dataTables, [f"guildID = {guildId}", f"userID = {userId}"], {"grade": grade})
+                        Saver.update(self.dataTables, [f"guildID = {guildId}", f"userID = {userId}"], {"xp": xp, "rate": rateLimitXpDaily})
                     Log.log(f"RATE LIMIT RESET")
                     pass
         except Exception as e:
