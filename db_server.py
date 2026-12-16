@@ -1,13 +1,16 @@
-"""
-Local MariaDB server for the bot (Windows, portable, no admin rights needed).
+"""Local MariaDB server for the bot (Windows, portable, no admin rights).
 
 Usage:
-    python db_server.py         Install MariaDB if needed, start it and wait (Ctrl+C to stop)
-    python db_server.py --bot   Same, and also start the bot once the database is ready
+    python db_server.py         Install MariaDB if needed, start it and wait
+                                (Ctrl+C to stop)
+    python db_server.py --bot   Same, and start the bot once the database is
+                                ready
 
 Everything lives in ./.mariadb/ (server, data, generated passwords).
-The database settings (dbUser, dbPass, dbHost, dbPort, dbName) are written to config/config.json.
+The database settings (dbUser, dbPass, dbHost, dbPort, dbName) are written
+to config/config.json.
 """
+
 import argparse
 import hashlib
 import json
@@ -20,6 +23,7 @@ import time
 import urllib.request
 import zipfile
 from pathlib import Path
+from typing import NoReturn
 
 VERSION = "12.3.3"
 URL = f"https://downloads.mariadb.org/rest-api/mariadb/{VERSION}/mariadb-{VERSION}-winx64.zip"
@@ -39,30 +43,40 @@ SECRETS_FILE = BASE / "secrets.json"
 CONFIG_FILE = ROOT / "config" / "config.json"
 
 
-def step(message):
+def step(message: str) -> None:
+    """Print a progress message."""
     print(f"\033[34m[DB]\033[0m {message}", flush=True)
 
 
-def fail(message):
+def fail(message: str) -> NoReturn:
+    """Print an error message and exit."""
     print(f"\033[31m[DB] {message}\033[0m", flush=True)
     sys.exit(1)
 
 
-def download():
+def download() -> None:
+    """Download and extract MariaDB if needed."""
     if (BIN / "mariadbd.exe").exists():
         return
     BASE.mkdir(exist_ok=True)
     archive = BASE / f"mariadb-{VERSION}.zip"
 
     step(f"Downloading MariaDB {VERSION}...")
-    def progress(blocks, block_size, total):
+
+    def progress(blocks: int, block_size: int, total: int) -> None:
+        """Print the download percentage."""
         if total > 0:
-            print(f"\r     {min(blocks * block_size * 100 // total, 100)}%", end="", flush=True)
+            print(
+                f"\r     {min(blocks * block_size * 100 // total, 100)}%",
+                end="",
+                flush=True,
+            )
+
     urllib.request.urlretrieve(URL, archive, progress)
     print()
 
     sha = hashlib.sha256()
-    with open(archive, "rb") as f:
+    with archive.open("rb") as f:
         for chunk in iter(lambda: f.read(1024 * 1024), b""):
             sha.update(chunk)
     if sha.hexdigest() != SHA256:
@@ -75,42 +89,68 @@ def download():
     archive.unlink()
 
 
-def load_secrets():
+def load_secrets() -> dict[str, str]:
+    """Load the passwords, create them if needed."""
     if SECRETS_FILE.exists():
         return json.loads(SECRETS_FILE.read_text())
-    passwords = {"root": secrets.token_urlsafe(24), "bot": secrets.token_urlsafe(24)}
+    passwords = {
+        "root": secrets.token_urlsafe(24),
+        "bot": secrets.token_urlsafe(24),
+    }
     BASE.mkdir(exist_ok=True)
     SECRETS_FILE.write_text(json.dumps(passwords, indent=4))
     return passwords
 
 
-def init_datadir(passwords):
+def init_datadir(passwords: dict[str, str]) -> None:
+    """Create the data directory on first launch."""
     if DATA_DIR.exists():
         return
     step("Initializing data directory...")
     result = subprocess.run(
-        [str(BIN / "mariadb-install-db.exe"), f"--datadir={DATA_DIR}", f"--password={passwords['root']}", f"--port={PORT}"],
-        capture_output=True, text=True
+        [
+            str(BIN / "mariadb-install-db.exe"),
+            f"--datadir={DATA_DIR}",
+            f"--password={passwords['root']}",
+            f"--port={PORT}",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
     )
     if result.returncode != 0:
         fail(f"mariadb-install-db failed:\n{result.stdout}\n{result.stderr}")
 
 
-def port_open():
+def port_open() -> bool:
+    """Tell whether something listens on the port."""
     with socket.socket() as s:
         s.settimeout(0.5)
         return s.connect_ex((HOST, PORT)) == 0
 
 
-def start_server():
+def start_server() -> subprocess.Popen[bytes]:
+    """Start MariaDB and wait until it accepts connections."""
     if port_open():
-        fail(f"Port {PORT} is already used (another MariaDB/MySQL is running?).")
-    step(f"Starting MariaDB on {HOST}:{PORT} (logs: {LOG_FILE.relative_to(ROOT)})")
-    log = open(LOG_FILE, "a", encoding="utf-8")
-    server = subprocess.Popen(
-        [str(BIN / "mariadbd.exe"), f"--defaults-file={DATA_DIR / 'my.ini'}", f"--bind-address={HOST}", "--console"],
-        stdout=log, stderr=log
+        fail(
+            f"Port {PORT} is already used (another MariaDB/MySQL is running?)."
+        )
+    step(
+        f"Starting MariaDB on {HOST}:{PORT} (logs: "
+        f"{LOG_FILE.relative_to(ROOT)})"
     )
+    # The server keeps its own handle on the log file
+    with LOG_FILE.open("a", encoding="utf-8") as log:
+        server = subprocess.Popen(
+            [
+                str(BIN / "mariadbd.exe"),
+                f"--defaults-file={DATA_DIR / 'my.ini'}",
+                f"--bind-address={HOST}",
+                "--console",
+            ],
+            stdout=log,
+            stderr=log,
+        )
     for _ in range(60):
         if server.poll() is not None:
             fail(f"MariaDB stopped during startup, see {LOG_FILE}")
@@ -121,54 +161,84 @@ def start_server():
     fail("MariaDB did not start in 30 seconds.")
 
 
-def run_sql(sql, password):
+def run_sql(sql: str, password: str) -> None:
+    """Run SQL statements as root."""
     # Password goes through MYSQL_PWD so it does not appear in the process list
     env = {**os.environ, "MYSQL_PWD": password}
     result = subprocess.run(
-        [str(BIN / "mariadb.exe"), "-uroot", f"-h{HOST}", f"-P{PORT}", "-e", sql],
-        capture_output=True, text=True, env=env
+        [
+            str(BIN / "mariadb.exe"),
+            "-uroot",
+            f"-h{HOST}",
+            f"-P{PORT}",
+            "-e",
+            sql,
+        ],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
     )
     if result.returncode != 0:
         fail(f"SQL failed: {result.stderr.strip()}")
 
 
-def setup_database(passwords):
+def setup_database(passwords: dict[str, str]) -> None:
+    """Create the database and the bot user."""
     step(f"Creating database '{DB_NAME}' and user '{DB_USER}'...")
     statements = [f"CREATE DATABASE IF NOT EXISTS `{DB_NAME}`"]
     for host in ("localhost", "127.0.0.1"):
         statements += [
-            f"CREATE USER IF NOT EXISTS '{DB_USER}'@'{host}' IDENTIFIED BY '{passwords['bot']}'",
-            f"ALTER USER '{DB_USER}'@'{host}' IDENTIFIED BY '{passwords['bot']}'",
+            f"CREATE USER IF NOT EXISTS '{DB_USER}'@'{host}' IDENTIFIED BY "
+            f"'{passwords['bot']}'",
+            f"ALTER USER '{DB_USER}'@'{host}' IDENTIFIED BY "
+            f"'{passwords['bot']}'",
             f"GRANT ALL PRIVILEGES ON `{DB_NAME}`.* TO '{DB_USER}'@'{host}'",
         ]
     run_sql("; ".join(statements) + "; FLUSH PRIVILEGES;", passwords["root"])
 
 
-def update_config(passwords):
+def update_config(passwords: dict[str, str]) -> None:
+    """Write the database settings to config.json."""
     if CONFIG_FILE.exists():
         config = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
     else:
         sys.path.insert(0, str(ROOT))
-        from src.data.var import data
+        # Only on first launch: src.data.var needs the bot dependencies
+        from src.data.var import data  # noqa: PLC0415
+
         config = dict(data)
         CONFIG_FILE.parent.mkdir(exist_ok=True)
-    config.update({
-        "dbUser": DB_USER,
-        "dbPass": passwords["bot"],
-        "dbHost": HOST,
-        "dbPort": str(PORT),
-        "dbName": DB_NAME,
-    })
+    config.update(
+        {
+            "dbUser": DB_USER,
+            "dbPass": passwords["bot"],
+            "dbHost": HOST,
+            "dbPort": str(PORT),
+            "dbName": DB_NAME,
+        }
+    )
     CONFIG_FILE.write_text(json.dumps(config, indent=4), encoding="utf-8")
     step(f"Database settings written to {CONFIG_FILE.relative_to(ROOT)}")
 
 
-def stop_server(server, passwords):
+def stop_server(
+    server: subprocess.Popen[bytes], passwords: dict[str, str]
+) -> None:
+    """Shut MariaDB down cleanly."""
     step("Stopping MariaDB...")
     env = {**os.environ, "MYSQL_PWD": passwords["root"]}
     subprocess.run(
-        [str(BIN / "mariadb-admin.exe"), "-uroot", f"-h{HOST}", f"-P{PORT}", "shutdown"],
-        capture_output=True, env=env
+        [
+            str(BIN / "mariadb-admin.exe"),
+            "-uroot",
+            f"-h{HOST}",
+            f"-P{PORT}",
+            "shutdown",
+        ],
+        capture_output=True,
+        env=env,
+        check=False,
     )
     try:
         server.wait(timeout=30)
@@ -176,24 +246,29 @@ def stop_server(server, passwords):
         server.kill()
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Run a local MariaDB server for the bot")
-    parser.add_argument("--bot", action="store_true", help="also start the bot once the database is ready")
-    args = parser.parse_args()
+def parse_args() -> argparse.Namespace:
+    """Read the command line options."""
+    parser = argparse.ArgumentParser(
+        description="Run a local MariaDB server for the bot"
+    )
+    parser.add_argument(
+        "--bot",
+        action="store_true",
+        help="also start the bot once the database is ready",
+    )
+    return parser.parse_args()
 
-    if os.name != "nt":
-        fail("This script only supports Windows. On Linux, install mariadb-server with your package manager.")
 
-    download()
-    passwords = load_secrets()
-    init_datadir(passwords)
-    server = start_server()
+def serve(
+    server: subprocess.Popen[bytes], passwords: dict[str, str], with_bot: bool
+) -> None:
+    """Prepare the database, then wait for the server or the bot."""
     bot = None
     try:
         setup_database(passwords)
         update_config(passwords)
         step("Ready. Press Ctrl+C to stop.")
-        if args.bot:
+        if with_bot:
             bot = subprocess.Popen([sys.executable, "main.py"], cwd=ROOT)
             bot.wait()
         else:
@@ -204,6 +279,20 @@ def main():
         if bot and bot.poll() is None:
             bot.terminate()
         stop_server(server, passwords)
+
+
+def main() -> None:
+    """Run the database server (and the bot with --bot)."""
+    args = parse_args()
+    if os.name != "nt":
+        fail(
+            "This script only supports Windows. On Linux, install "
+            "mariadb-server with your package manager."
+        )
+    download()
+    passwords = load_secrets()
+    init_datadir(passwords)
+    serve(start_server(), passwords, with_bot=args.bot)
 
 
 if __name__ == "__main__":
