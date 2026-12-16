@@ -1,160 +1,152 @@
+"""The /rank command."""
+
 from io import BytesIO
+from typing import Any
 
 import disnake
 from disnake.ext import commands
-from PIL import Image, ImageChops, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont
+
 from src.data.var import files, folders, get_rank_info_config
 from src.utils.error import error_embed as error
+from src.utils.hints import GuildInter, Row
+from src.utils.images import circle
+from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.saver import Saver
-from src.utils.lang import get_language_file
-from main import prefix
-from src.modules.owner.restart import Restart
+
+BAR_SIZE = 20
+TEXT_COLOR = "#3d403e"
+OVERLAY_COLOR = (87, 86, 84, 128)
+
+
+def grade_progress(
+    rank_grade: dict[str, Any], grade: str | None, xp: int
+) -> float:
+    """Progress (0 to 1) between the current grade and the next one."""
+    names = list(rank_grade)
+    current = grade if grade in rank_grade else names[0]
+    index = names.index(current)
+    if index + 1 >= len(names):
+        return 1.0
+    start, end = rank_grade[current], rank_grade[names[index + 1]]
+    return min(max((xp - start) / (end - start), 0.0), 1.0)
+
+
+def draw_centered(image: Image.Image, text: str, size: int, top: int) -> None:
+    """Draw a text centered horizontally."""
+    draw = ImageDraw.Draw(image)
+    font = ImageFont.truetype(files["police"], size)
+    box = draw.textbbox((0, 0), text, font=font)
+    left = (image.width - (box[2] - box[0])) // 2
+    draw.text((left, top), text, font=font, fill=TEXT_COLOR)
+
+
+def draw_grade(background: Image.Image, liaison_name: str, grade: str) -> None:
+    """Draw the icon and the name of the grade."""
+    icon = Image.open(f"{folders['img']}icon/{liaison_name}.png")
+    # Pillow types resize with numpy arrays, unknown without numpy
+    icon = icon.resize((250, 250)).convert("RGBA")  # pyright: ignore[reportUnknownMemberType]
+    background.paste(icon, (300, 90), icon)
+    draw_centered(background, grade, 24, 380)
+
+
+def draw_stats(
+    background: Image.Image, name: str, level: int, xp: int
+) -> Image.Image:
+    """Draw the name, the level and the XP on a transparent overlay."""
+    overlay = Image.new("RGBA", background.size, (255, 255, 255, 0))
+    draw = ImageDraw.Draw(overlay)
+    big = ImageFont.truetype(files["police"], 28)
+    small = ImageFont.truetype(files["police"], 24)
+    draw.text((25, 25), name, font=big, fill=OVERLAY_COLOR)
+    draw.text((30, 50), f"Level {level}", font=small, fill=OVERLAY_COLOR)
+    draw.text((30, 75), f"XP {xp}", font=small, fill=OVERLAY_COLOR)
+    return Image.alpha_composite(background.convert("RGBA"), overlay)
+
+
+def draw_progress(background: Image.Image, progress: float) -> None:
+    """Draw the progress bar towards the next grade."""
+    filled = int(progress * BAR_SIZE)
+    bar = "█" * filled + "░" * (BAR_SIZE - filled)
+    draw = ImageDraw.Draw(background)
+    font = ImageFont.truetype(files["police"], 20)
+    box = draw.textbbox((0, 0), f"[{bar}]", font=font)
+    left = (background.width - (box[2] - box[0])) // 2
+    text = f"[{bar}] {int(progress * 100)}%"
+    draw.text((left, 340), text, font=font, fill=TEXT_COLOR)
 
 
 class Rank(commands.Cog):
-    def __init__(self, bot):
-        self.bot = bot
-        self.dataTable = "ranking"
-        self.tableLiaison = get_rank_info_config("liaison")
-        self.rankGrade = get_rank_info_config("grade")
+    """Cog of the /rank command."""
 
-    def circle(self, pfp, size=(125, 125)):
-        pfp = pfp.resize(size, Image.LANCZOS).convert("RGBA")
-        bigsize = (pfp.size[0] * 3, pfp.size[1] * 3)
-        mask = Image.new('L', bigsize, 0)
-        draw = ImageDraw.Draw(mask)
-        draw.ellipse((0, 0) + bigsize, fill=255)
-        mask = mask.resize(pfp.size, Image.LANCZOS)
-        mask = ImageChops.darker(mask, pfp.split()[-1])
-        pfp.putalpha(mask)
-        return pfp
+    def __init__(self, bot: commands.Bot) -> None:
+        """Store the bot instance."""
+        self.bot = bot
+        self.data_table = "ranking"
+        self.table_liaison = get_rank_info_config("liaison")
+        self.rank_grade = get_rank_info_config("grade")
 
     @commands.Cog.listener()
-    async def on_ready(self):
-        Log.info('🔩 /rank has been loaded')
+    async def on_ready(self) -> None:
+        """Log that the cog is loaded."""
+        Log.info("🔩 /rank has been loaded")
+
+    async def build_card(self, user: disnake.Member, row: Row) -> BytesIO:
+        """Draw the rank card of a member."""
+        xp, level, grade = row
+        background = Image.open(files["wallpaper"])
+        liaison_name = self.table_liaison.get(grade)
+        if liaison_name:
+            draw_grade(background, liaison_name, grade)
+        else:
+            Log.warn(f"Failed to get emoji id {grade}")
+        background = draw_stats(background, user.display_name, level, xp)
+        draw_progress(background, grade_progress(self.rank_grade, grade, xp))
+        avatar = await user.display_avatar.with_size(1024).read()
+        pfp = circle(Image.open(BytesIO(avatar)).convert("RGBA"), (125, 125))
+        background.paste(pfp, (700, 30), pfp)
+        buffer = BytesIO()
+        background.save(buffer, "PNG")
+        buffer.seek(0)
+        return buffer
 
     @commands.slash_command(name="rank", description="Check your rank")
-    async def rank(self, ctx, member: disnake.Member = None):
+    async def rank(
+        self,
+        ctx: GuildInter,
+        member: disnake.Member | None = None,
+    ) -> None:
+        """Run /rank: check your rank."""
         try:
-            lang = get_language_file(ctx.guild.preferred_locale)
-            if member:
-                user = member
-            else:
-                user = ctx.author
-            if user.bot:
-                embed = disnake.Embed(
-                    title=lang["Ranking"]["rank"]["title"],
-                    description=lang["Ranking"]["rank"]["errors"]["isBot"].format(mention=user.mention),
-                    color=disnake.Color.blurple()
+            texts = get_language_file(ctx.guild.preferred_locale)["Ranking"]
+            user = member or ctx.author
+            rows = None
+            if not user.bot:
+                rows = Saver.fetch(
+                    self.data_table,
+                    [f"userID = {user.id}", f"guildID = {ctx.guild.id}"],
+                    ["xp", "level", "grade"],
                 )
-                return await ctx.send(embed=embed)
-            guild = ctx.guild
-            name = user.display_name
-            progress=0
-            progress_bar = ""
-            presision = [f"userID = {user.id}", f"guildID = {guild.id}"]
-            try:
-                usrData = Saver.fetch(self.dataTable, presision, ["xp", "level", "grade"])[0]
-                xp = usrData[0]
-                level = usrData[1]
-                grade = usrData[2]
-            except IndexError:
+            if not rows:
+                key = "isBot" if user.bot else "notRank"
                 embed = disnake.Embed(
-                    title=lang["Ranking"]["rank"]["title"],
-                    description=lang["Ranking"]["rank"]["errors"]["notRank"].format(mention=user.mention),
-                    color=disnake.Color.blurple()
+                    title=texts["rank"]["title"],
+                    description=texts["rank"]["errors"][key].format(
+                        mention=user.mention
+                    ),
+                    color=disnake.Color.blurple(),
                 )
                 await ctx.send(embed=embed)
                 return
-            liaison_name = self.tableLiaison.get(grade)
-            if not liaison_name:
-                Log.warn(f"Failed to get emoji id {grade}")
-
-            actualGrade = grade
-            
-            try:
-                if actualGrade is None:
-                    actualGrade = list(self.rankGrade.keys())[0]
-                try:
-                    nextGrade = list(self.rankGrade.keys())[list(self.rankGrade.keys()).index(grade) + 1] if grade in self.rankGrade else None
-                except IndexError:
-                    nextGrade = None
-                actualGradeXp = self.rankGrade[actualGrade]
-                nextGradeXp = self.rankGrade[nextGrade] if nextGrade else None
-            except Exception as e:
-                Log.error("Failed to get grade")
-                Log.error(e)
-                return await ctx.send(embed=error(e))
-            
-            try:
-                if nextGradeXp:
-                    progress = (xp - actualGradeXp) / (nextGradeXp - actualGradeXp)
-                    if not progress:
-                        progress = 0
-                    progress_bar = "█" * int(progress * 20) + "░" * (20 - int(progress * 20))
-                else:
-                    progress_bar = "█" * 20
-            except Exception as e:
-                Log.error("Failed to calculate progress")
-                Log.error(e)
-                return await ctx.send(embed=error(e))
-
-            background = Image.open(files["wallpaper"])
-            asset = user.display_avatar.with_size(1024)
-            data = BytesIO(await asset.read())
-            pfp = Image.open(data).convert("RGBA")
-            pfp = self.circle(pfp)
-
-            if liaison_name is not None:
-                imageFilePath = f"{folders['img']}icon/{liaison_name}.png"
-                icon = Image.open(imageFilePath)
-                icon = icon.resize((250, 250)).convert("RGBA")
-                background.paste(icon, (300, 90), icon)
-
-                draw = ImageDraw.Draw(background)
-                font = ImageFont.truetype(files["police"], 24)
-                text = grade
-                text_bbox = draw.textbbox((0, 0), text, font=font)
-                text_width = text_bbox[2] - text_bbox[0]
-                position = ((background.width - text_width) // 2, 380)
-                draw.text(position, text, font=font, fill="#3d403e")
-
-            text_overlay = Image.new('RGBA', background.size, (255, 255, 255, 0))
-            overlay_draw = ImageDraw.Draw(text_overlay)
-            textLvl = f"Level {level}"
-            textXp = f"XP {xp}"
-            font = ImageFont.truetype(files["police"], 28)
-            overlay_draw.text((25, 25), name, font=font, fill=(87, 86, 84, 128))
-            font = ImageFont.truetype(files["police"], 24)
-            overlay_draw.text((30, 50), textLvl, font=font, fill=(87, 86, 84, 128))
-            overlay_draw.text((30, 75), textXp, font=font, fill=(87, 86, 84, 128))
-
-            background = Image.alpha_composite(background.convert('RGBA'), text_overlay)
-
-            font = ImageFont.truetype(files["police"], 20)
-            draw = ImageDraw.Draw(background)
-            text = f"[{progress_bar}]"
-            text_bbox = draw.textbbox((0, 0), text, font=font)
-            text_width = text_bbox[2] - text_bbox[0]
-            position = ((background.width - text_width) // 2, 340)
-            text += f" {int(progress * 100)}%"
-            draw.text(position, text, font=font, fill="#3d403e")
-
-            background.paste(pfp, (700, 30), pfp)
-            buffer = BytesIO()
-            background.save(buffer, "PNG")
-            buffer.seek(0)
-
-            await ctx.send(file=disnake.File(buffer, filename="rank.png"))
+            card = await self.build_card(user, rows[0])
+            await ctx.send(file=disnake.File(card, filename="rank.png"))
         except Exception as e:
-            embed = error(e)
             Log.error("Failed to execute /rank")
             Log.error(e)
-            await ctx.send(embed=embed)
-            return
+            await ctx.send(embed=error(e))
 
 
-
-def setup(bot):
+def setup(bot: commands.Bot) -> None:
+    """Add the cog to the bot."""
     bot.add_cog(Rank(bot))
