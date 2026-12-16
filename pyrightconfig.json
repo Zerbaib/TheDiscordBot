@@ -1,0 +1,8 @@
+{
+    "include": ["main.py", "db_server.py", "src"],
+    "exclude": ["**/__pycache__", ".venv", ".mariadb"],
+    "venvPath": ".",
+    "venv": ".venv",
+    "pythonVersion": "3.13",
+    "typeCheckingMode": "strict"
+}
