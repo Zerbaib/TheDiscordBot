@@ -1,0 +1,7 @@
+# Project settings on top of the global style config (one folder above the
+# user folder): ruff uses only the closest config, so it is extended here.
+extend = "../../ruff.toml"
+
+[lint.isort]
+# The bot code is imported as src.* from the repository root
+known-first-party = ["src"]
