@@ -1,37 +1,57 @@
+"""Economy accounts check."""
+
 import asyncio
 
-import disnake
 from disnake.ext import commands
+
 from src.utils.logger import Log
 from src.utils.saver import Saver
 
 
-class ecoCheck(commands.Cog):
-    def __init__(self, bot):
+class EcoCheck(commands.Cog):
+    """Cog keeping the economy accounts in sync."""
+
+    def __init__(self, bot: commands.Bot) -> None:
+        """Store the bot instance."""
         self.bot = bot
-        self.dataTable = "economy"
+        self.data_table = "economy"
 
     @commands.Cog.listener()
-    async def on_ready(self):
-        Log.info('🔩 /ecoCheck has been loaded')
-        self.bot.loop.create_task(self.checkIndex())
+    async def on_ready(self) -> None:
+        """Log that the cog is loaded."""
+        Log.info("🔩 /ecoCheck has been loaded")
+        self.bot.loop.create_task(self.check_index())
 
     @commands.Cog.listener()
-    async def checkIndex(self):
+    async def check_index(self) -> None:
+        """Create the missing economy accounts."""
         while True:
             try:
-                query = f"SELECT userID, guildID, COUNT(*) FROM {self.dataTable} GROUP BY userID, guildID HAVING COUNT(*) > 1"
+                query = (
+                    "SELECT userID, guildID, COUNT(*) FROM "
+                    f"{self.data_table} GROUP BY userID, guildID HAVING "
+                    "COUNT(*) > 1"
+                )
                 results = Saver.query(query)
                 if results:
                     for result in results:
                         user_id, guild_id, count = result
-                        Log.warn(f"Duplicate entry found: userID={user_id}, guildID={guild_id}, count={count}")
-                        query = f"DELETE FROM {self.dataTable} WHERE userID = {user_id} AND guildID = {guild_id} LIMIT {count - 1}"
+                        Log.warn(
+                            f"Duplicate entry found: userID={user_id}, "
+                            f"guildID={guild_id}, count={count}"
+                        )
+                        query = (
+                            f"DELETE FROM {self.data_table} WHERE userID = "
+                            f"{user_id} AND guildID = {guild_id} LIMIT "
+                            f"{count - 1}"
+                        )
                         Saver.query(query)
                         Log.info(f"Deleted {count - 1} duplicate entries")
             except Exception as e:
                 Log.error(f"Error checking index: {e}")
             await asyncio.sleep(3600)
 
-def setup(bot):
-    bot.add_cog(ecoCheck(bot))
+
+def setup(bot: commands.Bot) -> None:
+    """Add the cog to the bot."""
+    bot.add_cog(EcoCheck(bot))
