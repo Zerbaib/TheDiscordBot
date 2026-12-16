@@ -1,82 +1,101 @@
-from json import load
+"""The /leaderboard command."""
+
+import json
+from pathlib import Path
 
 import disnake
 from disnake.ext import commands
+
 from src.data.var import files, get_rank_info_config
 from src.utils.error import error_embed as error
+from src.utils.hints import GuildInter
+from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.saver import Saver
-from src.utils.lang import get_language_file
+
+TOP_SIZE = 10
 
 
 class Leaderboard(commands.Cog):
-    def __init__(self, bot):
+    """Cog of the /leaderboard command."""
+
+    def __init__(self, bot: commands.Bot) -> None:
+        """Store the bot instance."""
         self.bot = bot
-        self.dataTable = "ranking"
-        self.tableLiaison = get_rank_info_config("liaison")
+        self.table_liaison = get_rank_info_config("liaison")
 
     @commands.Cog.listener()
-    async def on_ready(self):
-        Log.info('🔩 /leaderboard has been loaded')
-        pass
+    async def on_ready(self) -> None:
+        """Log that the cog is loaded."""
+        Log.info("🔩 /leaderboard has been loaded")
 
-    @commands.slash_command(name="leaderboard", description="Check the leaderboard")
-    async def leaderboard(self, inter):
+    def grade_emoji(self, grade: str | None) -> str:
+        """Discord emoji of a grade (empty if unknown)."""
+        liaison_name = self.table_liaison.get(grade or "")
+        with Path(files["emojis"]).open(encoding="utf-8") as f:
+            emoji_id = json.load(f).get(liaison_name)
+        if liaison_name and emoji_id:
+            return f"<:{liaison_name}:{emoji_id}>"
+        return ""
+
+    async def fetch_player(
+        self, guild_id: int, user_id: int
+    ) -> disnake.User | None:
+        """Fetch a ranked user, remove it from the ranking if it is a bot."""
         try:
-            lang = get_language_file(inter.guild.preferred_locale)
+            user = await self.bot.fetch_user(int(user_id))
+        except disnake.HTTPException as e:
+            Log.warn(f"Failed to fetch user {user_id}")
+            Log.warn(e)
+            return None
+        if user.bot:
+            Saver.execute(
+                "DELETE FROM ranking WHERE userID = %s AND guildID = %s",
+                (user_id, guild_id),
+            )
+            Log.warn(f"Bot user {user.id} has been removed from leaderboard")
+            return None
+        return user
+
+    @commands.slash_command(
+        name="leaderboard", description="Check the leaderboard"
+    )
+    async def leaderboard(self, inter: GuildInter) -> None:
+        """Run /leaderboard: check the leaderboard."""
+        try:
+            texts = get_language_file(inter.guild.preferred_locale)["Ranking"]
             await inter.response.defer()
-            guild = inter.guild
-
             embed = disnake.Embed(
-                title=lang["Ranking"]["leaderboard"]["title"],
-                color=disnake.Color.blurple()
+                title=texts["leaderboard"]["title"],
+                color=disnake.Color.blurple(),
+            )
+            rows = Saver.query(
+                "SELECT userID, xp, level, grade FROM ranking "
+                "WHERE guildID = %s ORDER BY xp DESC LIMIT %s",
+                (inter.guild.id, TOP_SIZE),
+            )
+            for user_id, xp, level, grade in rows or []:
+                user = await self.fetch_player(inter.guild.id, user_id)
+                if user:
+                    embed.add_field(
+                        name=f"{len(embed.fields) + 1}. "
+                        f"{self.grade_emoji(grade)} {user.display_name}",
+                        value=texts["leaderboard"]["fields"].format(
+                            level=level, xp=xp
+                        ),
+                        inline=False,
+                    )
+            if not embed.fields:
+                embed.add_field(
+                    name="📊 Leaderboard", value="No user found", inline=False
                 )
-
-            query = f"SELECT userID, xp, level, grade FROM ranking WHERE guildID = {str(guild.id)} ORDER BY xp DESC LIMIT 10"
-            sortedUser = Saver.query(query)
-
-            if not sortedUser:
-                embed.add_field(name="📊 Leaderboard", value="No user found", inline=False)
-                return await inter.edit_original_response(embed=embed)
-
-            for i, userData in enumerate(sortedUser):
-                try:
-                    user = await self.bot.fetch_user(int(userData[0]))
-
-                    usrData = sortedUser[i]
-                    xp = usrData[1]
-                    level = usrData[2]
-                    grade = usrData[3]
-
-                    with open(files["emojis"], 'r') as f:
-                        rankGradeEmoji = load(f)
-
-                    liaison_name = self.tableLiaison.get(grade)
-                    if liaison_name:
-                        emoji_id = rankGradeEmoji.get(liaison_name)
-
-                    title = f"{i+1}. "
-                    if liaison_name and emoji_id:
-                        title += f"<:{liaison_name}:{emoji_id}>"
-                    title += f" {user.display_name}"
-
-                    embed.add_field(name=title, value=lang["Ranking"]["leaderboard"]["fields"].format(level=level, xp=xp), inline=False)
-
-                    if user.bot:
-                        Saver.query(f"DELETE FROM ranking WHERE userID = {userData[0]} AND guildID = {guild.id}")
-                        Log.warn(f"Bot user {user.id} has been removed from leaderboard")
-                        continue
-                except Exception as e:
-                    Log.warn("Failed to fetch user")
-                    Log.warn(e)
-                    continue
             await inter.edit_original_response(embed=embed)
         except Exception as e:
-            embed = error(e)
             Log.error("Failed to execute /leaderboard")
             Log.error(e)
-            await inter.send(embed=embed)
-            return
+            await inter.send(embed=error(e))
 
-def setup(bot):
+
+def setup(bot: commands.Bot) -> None:
+    """Add the cog to the bot."""
     bot.add_cog(Leaderboard(bot))
