@@ -58,7 +58,9 @@ class CustomVoiceCog(commands.Cog):
             )
             return
         try:
-            overwrites = {
+            overwrites: dict[
+                disnake.Role | disnake.Member, disnake.PermissionOverwrite
+            ] = {
                 guild.default_role: disnake.PermissionOverwrite(connect=True),
                 member: disnake.PermissionOverwrite(
                     connect=True, manage_channels=True
