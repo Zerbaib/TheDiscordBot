@@ -1,113 +1,193 @@
+"""Close a ticket and send its transcript."""
+
 import asyncio
 import io
 import time
 
 import disnake
 from disnake.ext import commands
+
 from src.utils.duration import format_duration
 from src.utils.error import error_embed as error
 from src.utils.guildconfig import get_config
+from src.utils.hints import Lang, MessageInter, ModalInter, Row
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.modlog import get_log_channel
 from src.utils.saver import Saver
-from src.utils.ticket import build_transcript, closeDelay, closeId, closeModalId, get_open_ticket, is_staff, ticket_error
+from src.utils.ticket import (
+    CLOSE_DELAY,
+    CLOSE_ID,
+    CLOSE_MODAL_ID,
+    Closing,
+    build_transcript,
+    get_open_ticket,
+    is_staff,
+    ticket_error,
+)
 
+
+def summary_embed(closing: Closing, texts: Lang, count: int) -> disnake.Embed:
+    """Summary of a closed ticket, sent with its transcript."""
+    texts = texts["closed"]
+    summary = disnake.Embed(
+        title=texts["title"].format(number=closing.number),
+        color=disnake.Color.red(),
+        timestamp=disnake.utils.utcnow(),
+    )
+    duration = max(closing.closed_at - closing.created_at, 1)
+    for key, value in (
+        ("server", closing.channel.guild.name),
+        ("type", closing.type_name),
+        ("messages", str(count)),
+        ("openedBy", f"<@{closing.owner_id}>"),
+        ("closedBy", closing.closer.mention),
+        ("duration", format_duration(duration)),
+    ):
+        summary.add_field(name=texts[key], value=value, inline=True)
+    summary.add_field(name=texts["reason"], value=closing.reason, inline=False)
+    return summary
+
+
+async def send_copy(
+    target: disnake.abc.Messageable,
+    summary: disnake.Embed,
+    transcript: bytes,
+    file_name: str,
+) -> bool:
+    """Send the summary and the transcript, False if it failed."""
+    try:
+        await target.send(
+            embed=summary,
+            file=disnake.File(io.BytesIO(transcript), filename=file_name),
+        )
+    except disnake.HTTPException:
+        return False
+    return True
 
 
 class TicketClose(commands.Cog):
-    """
-    Close button + reason modal: transcript sent to the author, the closer and the log channel
-    """
-    def __init__(self, bot):
+    """Close button and reason modal, the transcript is sent to everyone."""
+
+    def __init__(self, bot: commands.Bot) -> None:
+        """Store the bot instance."""
         self.bot = bot
 
     @commands.Cog.listener()
-    async def on_ready(self):
-        Log.info('🧰 Ticket closing has been loaded')
+    async def on_ready(self) -> None:
+        """Log that the cog is loaded."""
+        Log.info("🧰 Ticket closing has been loaded")
 
-    async def close_ticket(self, channel, ticket, closer, reason):
-        """
-        Send the transcript to the owner, the closer and the log channel, then delete the channel
-        """
-        guild = channel.guild
-        lang = get_language_file(guild.preferred_locale)
-        texts = lang["Ticket"]
-        ticketId, _, number, _, ownerId, typeName, createdAt = ticket
-        now = int(time.time())
-        # Closed first so that a second click on the button finds no open ticket
-        Saver.execute(
-            "UPDATE tickets SET open = 0, closedAt = %s, closedBy = %s, closeReason = %s WHERE id = %s",
-            (now, closer.id, reason, ticketId)
-        )
-        transcript, count = await build_transcript(channel, ticket, closer, reason, lang)
-
-        summary = disnake.Embed(
-            title=texts["closed"]["title"].format(number=f"{number:04d}"),
-            color=disnake.Color.red(),
-            timestamp=disnake.utils.utcnow()
-        )
-        summary.add_field(name=texts["closed"]["server"], value=guild.name, inline=True)
-        summary.add_field(name=texts["closed"]["type"], value=typeName, inline=True)
-        summary.add_field(name=texts["closed"]["messages"], value=str(count), inline=True)
-        summary.add_field(name=texts["closed"]["openedBy"], value=f"<@{ownerId}>", inline=True)
-        summary.add_field(name=texts["closed"]["closedBy"], value=closer.mention, inline=True)
-        summary.add_field(name=texts["closed"]["duration"], value=format_duration(max(now - createdAt, 1)), inline=True)
-        summary.add_field(name=texts["closed"]["reason"], value=reason, inline=False)
-        fileName = f"transcript-ticket-{number:04d}.txt"
-
-        recipients = []
-        owner = guild.get_member(ownerId)
+    async def recipients(
+        self, closing: Closing
+    ) -> list[disnake.User | disnake.Member]:
+        """Members who receive the transcript by DM: owner and closer."""
+        guild, owner_id = closing.channel.guild, closing.owner_id
+        owner = guild.get_member(owner_id)
         if not owner:
             try:
-                owner = await self.bot.fetch_user(ownerId)
+                owner = await self.bot.fetch_user(owner_id)
             except disnake.HTTPException:
                 owner = None
-        if owner:
-            recipients.append(owner)
-        if closer.id != ownerId:
-            recipients.append(closer)
-        for recipient in recipients:
-            try:
-                await recipient.send(embed=summary, file=disnake.File(io.BytesIO(transcript), filename=fileName))
-            except disnake.HTTPException:
-                Log.warn(f"TICKET on {guild.id} #{number}: can't DM the transcript to {recipient.id}")
-        logChannel = get_log_channel(guild)
-        if logChannel:
-            try:
-                await logChannel.send(embed=summary, file=disnake.File(io.BytesIO(transcript), filename=fileName))
-            except disnake.HTTPException as e:
-                Log.warn(e)
+        targets: list[disnake.User | disnake.Member] = [owner] if owner else []
+        if closing.closer.id != owner_id:
+            targets.append(closing.closer)
+        return targets
 
-        await channel.send(texts["closing"].format(seconds=closeDelay))
-        await asyncio.sleep(closeDelay)
-        await channel.delete(reason=f"Ticket #{number:04d} closed by {closer}")
-        Log.log(f"TICKET on {guild.id} #{number} closed by {closer.id}")
+    async def close_ticket(self, closing: Closing) -> None:
+        """Send the transcript to everyone, then delete the channel."""
+        channel, guild = closing.channel, closing.channel.guild
+        lang = get_language_file(guild.preferred_locale)
+        # Closed first so that a second click on the button finds no ticket
+        Saver.execute(
+            "UPDATE tickets SET open = 0, closedAt = %s, closedBy = %s, "
+            "closeReason = %s WHERE id = %s",
+            (
+                closing.closed_at,
+                closing.closer.id,
+                closing.reason,
+                closing.ticket[0],
+            ),
+        )
+        transcript, count = await build_transcript(closing, lang)
+        summary = summary_embed(closing, lang["Ticket"], count)
+        file_name = f"transcript-ticket-{closing.number}.txt"
+        for target in await self.recipients(closing):
+            if not await send_copy(target, summary, transcript, file_name):
+                Log.warn(
+                    f"TICKET on {guild.id} #{closing.number}: "
+                    f"can't DM the transcript to {target.id}"
+                )
+        log_channel = get_log_channel(guild)
+        if log_channel and not await send_copy(
+            log_channel, summary, transcript, file_name
+        ):
+            Log.warn(f"TICKET on {guild.id}: can't send the transcript log")
+
+        await channel.send(
+            lang["Ticket"]["closing"].format(seconds=CLOSE_DELAY)
+        )
+        await asyncio.sleep(CLOSE_DELAY)
+        await channel.delete(
+            reason=f"Ticket #{closing.number} closed by {closing.closer}"
+        )
+        Log.log(
+            f"TICKET on {guild.id} #{closing.number} "
+            f"closed by {closing.closer.id}"
+        )
+
+    @staticmethod
+    async def get_ticket(
+        inter: MessageInter | ModalInter, lang: Lang
+    ) -> tuple[disnake.TextChannel, disnake.Member, Row] | None:
+        """Get (channel, author, ticket) if the author can close the ticket.
+
+        Answers with the error when there is no ticket or no permission.
+        """
+        channel, author = inter.channel, inter.author
+        ticket = (
+            get_open_ticket(channel.id)
+            if isinstance(channel, disnake.TextChannel)
+            else None
+        )
+        if not ticket or not isinstance(channel, disnake.TextChannel):
+            key = "notTicket"
+        elif isinstance(author, disnake.Member) and (
+            author.id == ticket[4]
+            or is_staff(author, get_config(channel.guild.id))
+        ):
+            return channel, author, ticket
+        else:
+            key = "noPermission"
+        await inter.response.send_message(
+            embed=ticket_error(lang, key), ephemeral=True
+        )
+        return None
 
     @commands.Cog.listener()
-    async def on_button_click(self, inter: disnake.MessageInteraction):
-        customId = inter.component.custom_id or ""
-        if customId != closeId or not inter.guild:
+    async def on_button_click(self, inter: MessageInter) -> None:
+        """Handle a click on a button."""
+        custom_id = inter.component.custom_id or ""
+        if custom_id != CLOSE_ID or not inter.guild:
             return
         try:
             lang = get_language_file(inter.guild.preferred_locale)
-            ticket = get_open_ticket(inter.channel.id)
-            if not ticket:
-                return await inter.response.send_message(embed=ticket_error(lang, "notTicket"), ephemeral=True)
-            if inter.author.id != ticket[4] and not is_staff(inter.author, get_config(inter.guild.id)):
-                return await inter.response.send_message(embed=ticket_error(lang, "noPermission"), ephemeral=True)
+            if not await self.get_ticket(inter, lang):
+                return
             texts = lang["Ticket"]["modal"]
             await inter.response.send_modal(
                 title=texts["title"],
-                custom_id=closeModalId,
-                components=[disnake.ui.TextInput(
-                    label=texts["label"],
-                    placeholder=texts["placeholder"],
-                    custom_id="reason",
-                    style=disnake.TextInputStyle.paragraph,
-                    required=False,
-                    max_length=500
-                )]
+                custom_id=CLOSE_MODAL_ID,
+                components=[
+                    disnake.ui.TextInput(
+                        label=texts["label"],
+                        placeholder=texts["placeholder"],
+                        custom_id="reason",
+                        style=disnake.TextInputStyle.paragraph,
+                        required=False,
+                        max_length=500,
+                    )
+                ],
             )
         except Exception as e:
             Log.error("Failed to handle ticket button")
@@ -115,28 +195,42 @@ class TicketClose(commands.Cog):
             await inter.send(embed=error(e), ephemeral=True)
 
     @commands.Cog.listener()
-    async def on_modal_submit(self, inter: disnake.ModalInteraction):
-        if inter.custom_id != closeModalId:
+    async def on_modal_submit(self, inter: ModalInter) -> None:
+        """Handle a submitted modal."""
+        if inter.custom_id != CLOSE_MODAL_ID or not inter.guild:
             return
         try:
             lang = get_language_file(inter.guild.preferred_locale)
-            ticket = get_open_ticket(inter.channel.id)
-            if not ticket:
-                return await inter.response.send_message(embed=ticket_error(lang, "notTicket"), ephemeral=True)
-            if inter.author.id != ticket[4] and not is_staff(inter.author, get_config(inter.guild.id)):
-                return await inter.response.send_message(embed=ticket_error(lang, "noPermission"), ephemeral=True)
-            reason = (inter.text_values.get("reason") or "").strip() or lang["Moderation"]["noReason"]
-            await inter.response.send_message(lang["Ticket"]["closingBy"].format(user=inter.author.mention, reason=reason))
-            await self.close_ticket(inter.channel, ticket, inter.author, reason)
+            found = await self.get_ticket(inter, lang)
+            if not found:
+                return
+            channel, author, ticket = found
+            reason = (inter.text_values.get("reason") or "").strip() or lang[
+                "Moderation"
+            ]["noReason"]
+            await inter.response.send_message(
+                lang["Ticket"]["closingBy"].format(
+                    user=author.mention, reason=reason
+                )
+            )
+            await self.close_ticket(Closing(channel, ticket, author, reason))
         except Exception as e:
             Log.error("Failed to close the ticket")
             Log.error(e)
             await inter.send(embed=error(e), ephemeral=True)
 
     @commands.Cog.listener()
-    async def on_guild_channel_delete(self, channel):
-        # Ticket channel deleted by hand: close it in the database
-        Saver.execute("UPDATE tickets SET open = 0, closedAt = %s WHERE channelID = %s AND open = 1", (int(time.time()), channel.id))
+    async def on_guild_channel_delete(
+        self, channel: disnake.abc.GuildChannel
+    ) -> None:
+        """Close in the database a ticket whose channel was deleted by hand."""
+        Saver.execute(
+            "UPDATE tickets SET open = 0, closedAt = %s "
+            "WHERE channelID = %s AND open = 1",
+            (int(time.time()), channel.id),
+        )
 
-def setup(bot):
+
+def setup(bot: commands.Bot) -> None:
+    """Add the cog to the bot."""
     bot.add_cog(TicketClose(bot))
