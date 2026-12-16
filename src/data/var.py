@@ -1,4 +1,12 @@
+"""Paths, settings and constants of the bot."""
+
 import json
+import subprocess
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import requests
 
 folders = {
     "config": "./config/",
@@ -7,7 +15,7 @@ folders = {
     "data": "./src/data/",
     "assets": "./assets/",
     "img": "./assets/img/",
-    "lang": "./src/lang/"
+    "lang": "./src/lang/",
 }
 files = {
     "config": f"{folders['config']}config.json",
@@ -20,78 +28,115 @@ files = {
     "version": f"{folders['data']}version",
 }
 
-coinEarn = 100
-rateLimitXpDaily = 400
-dailyReward = 250
-dailyStreakBonus = 25
-dailyMaxStreak = 7
-weeklyReward = 1500
+COIN_EARN = 100
+RATE_LIMIT_XP_DAILY = 400
+DAILY_REWARD = 250
+DAILY_STREAK_BONUS = 25
+DAILY_MAX_STREAK = 7
+WEEKLY_REWARD = 1500
 
-def initTime(value):
-    global startTimestamp
-    global logFile
-    startTimestamp = value.strftime("%Hh%M_%d-%m-%Y")
-    logFile = f"{folders['logs']}{startTimestamp}.log"
 
-class Color():
+class Run:
+    """Start time and log file of the current run."""
+
+    start_timestamp = ""
+    log_file = ""
+
+
+def init_time(value: datetime) -> None:
+    """Set the start timestamp and the log file name."""
+    Run.start_timestamp = value.strftime("%Hh%M_%d-%m-%Y")
+    Run.log_file = f"{folders['logs']}{Run.start_timestamp}.log"
+
+
+class Color:
+    """ANSI colors for the console."""
+
     reset = "\033[0m"
     red = "\033[31m"
     orange = "\033[33m"
     green = "\033[32m"
     blue = "\033[34m"
-def load_config(value):
+
+
+CONFIG_KEYS = ("token", "prefix", "ownerId", "logLevel")
+
+
+def read_config() -> dict[str, Any]:
+    """Read config.json, empty if it does not exist or is invalid."""
+    path = Path(files["config"])
+    if not path.exists():
+        return {}
     try:
-        if value not in ["token", "prefix", "ownerId", "logLevel"]:
-            raise ValueError("Invalid value. Expected 'token' or 'prefix' or 'ownerId' or 'logLevel'.")
-        import os
-        if not os.path.exists(files["config"]):
-            return None
-        with open(files["config"], 'r') as f:
-            import json
-            data = json.load(f)
-            if value == "ownerId":
-                ownerId = str(data.get(value))
-                return int(ownerId) if ownerId.isdigit() else None
-            return data.get(value)
-    except Exception as e:
+        with path.open(encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, json.JSONDecodeError) as e:
         print(e)
+        return {}
+
+
+def load_config(value: str) -> str | None:
+    """Read one value of config.json."""
+    if value not in CONFIG_KEYS:
+        print(f"Invalid config key {value!r}, expected one of {CONFIG_KEYS}")
         return None
-class Git():
-    from subprocess import check_output
+    data = read_config().get(value)
+    return None if data is None else str(data)
+
+
+def load_owner_id() -> int | None:
+    """Read the id of the owner of the bot in config.json."""
+    owner_id = load_config("ownerId")
+    return int(owner_id) if owner_id and owner_id.isdigit() else None
+
+
+class Git:
+    """Links to the GitHub repository of the bot."""
+
     link = "https://github.com"
-    rawLink = "https://raw.githubusercontent.com"
-    branch = f"/{check_output(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).decode().strip()}"
+    RAW_LINK = "https://raw.githubusercontent.com"
+    branch = (
+        "/"
+        + subprocess.check_output(
+            ["git", "rev-parse", "--abbrev-ref", "HEAD"], text=True
+        ).strip()
+    )
     repos = "/Zerbaib/TheDiscordBot"
-class Version():
-    fileName = "version"
-    localVersionFile = files["version"]
-    onlineVersionFile = f"{Git.rawLink}{Git.repos}{Git.branch}/src/data/{fileName}"
 
-    def getLocal():
-        with open(Version.localVersionFile, 'r') as f:
-            localVer = f.read()
-        return localVer
 
-    def getOnline():
-        import requests
-        from src.utils.logger import Log
+class Version:
+    """Local and online version of the bot."""
+
+    file_name = "version"
+    LOCAL_VERSION_FILE = files["version"]
+    ONLINE_VERSION_FILE = (
+        f"{Git.RAW_LINK}{Git.repos}{Git.branch}/src/data/{file_name}"
+    )
+
+    @staticmethod
+    def get_local() -> str:
+        """Read the local version."""
+        return Path(Version.LOCAL_VERSION_FILE).read_text(encoding="utf-8")
+
+    @staticmethod
+    def get_online() -> str | None:
+        """Read the version on GitHub (None if offline)."""
         try:
-            response = requests.get(Version.onlineVersionFile)
+            response = requests.get(Version.ONLINE_VERSION_FILE, timeout=10)
             response.raise_for_status()
-            onlineVer = response.text
-            return onlineVer
-        except requests.RequestException as e:
-            Log.warn("Can't open online version")
-            Log.warn(e)
-            return
+        except requests.RequestException:
+            return None
+        return response.text
 
-def get_rank_info_config(index):
-    from json import load
-    with open(files["rank"], 'r') as f:
-        dataRankFiles = load(f)
-    return dataRankFiles.get(index)
 
-emojisID = {
+def get_rank_info_config(index: str) -> dict[str, Any]:
+    """Read one section of rank.json (empty if missing)."""
+    with Path(files["rank"]).open(encoding="utf-8") as f:
+        data_rank_files = json.load(f)
+    return data_rank_files.get(index) or {}
+
+
+EMOJIS_ID = {
     "bronze1": 1318555597993410600,
     "bronze2": 1318555647863816254,
     "bronze3": 1318555696282730536,
@@ -110,7 +155,7 @@ emojisID = {
     "champion1": 1318560751769616407,
     "champion2": 1318560818635472927,
     "champion3": 1318560853624098876,
-    "grandchampion": 1318560972478349352
+    "grandchampion": 1318560972478349352,
 }
 data = {
     "token": "your_token",

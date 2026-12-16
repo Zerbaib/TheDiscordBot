@@ -1,138 +1,115 @@
-from datetime import datetime
+"""Console, file and network logs."""
+
+import contextlib
 import socket
 import threading
+from datetime import datetime
+from pathlib import Path
 
-import src.data.var as var
+from src.data import var
 from src.data.var import Color, load_config
 
 cat = ["[ERROR]", "[WARN] ", "[INFO] ", "[LOG]  ", "[SQL]  "]
+# Categories shown for each logLevel of config.json ("-" or other: none)
+LEVELS = {
+    "all": set(cat),
+    "info": {cat[0], cat[1], cat[2]},
+    "warn": {cat[0], cat[1]},
+    "error": {cat[0]},
+    "sql": {cat[4]},
+}
+LOG_PORT = 9999
 
-clients = []
+clients: list[socket.socket] = []
 
-def client_handler(client_socket):
+
+def client_handler(client_socket: socket.socket) -> None:
+    """Keep a log client until it disconnects."""
     while True:
         try:
             message = client_socket.recv(1024)
-            if not message:
-                break
-        except:
+        except OSError:
+            break
+        if not message:
             break
     client_socket.close()
     clients.remove(client_socket)
 
-def start_server():
+
+def start_server() -> None:
+    """Accept the clients of the log server."""
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    server.bind(('0.0.0.0', 9999))
+    server.bind(("0.0.0.0", LOG_PORT))
     server.listen(5)
-    print("Server started on port 9999")
+    print(f"Server started on port {LOG_PORT}")
     while True:
-        client_socket, addr = server.accept()
+        client_socket, _ = server.accept()
         clients.append(client_socket)
         threading.Thread(target=client_handler, args=(client_socket,)).start()
 
-def write(cat, message):
-    """
-    Write log message to log file and send to connected clients
+
+def write(category: str, message: object) -> None:
+    """Write log message to log file and send to connected clients.
 
     Args:
-        cat (str): category of the log message
-        message (str): log message
+        category (str): category of the log message
+        message (object): log message
     """
-    with open(var.logFile, 'a', encoding="utf-8") as f:
-        timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-        log_message = f"{timestamp} - {cat} - {message}\n"
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    log_message = f"{timestamp} - {category} - {message}\n"
+    with Path(var.Run.log_file).open("a", encoding="utf-8") as f:
         f.write(log_message)
-        for client in clients:
-            try:
-                client.send(log_message.encode('utf-8'))
-            except:
+    for client in clients.copy():
+        try:
+            client.send(log_message.encode("utf-8"))
+        except OSError:
+            with contextlib.suppress(ValueError):
                 clients.remove(client)
 
-def check_leveling_log(cate):
-    """
-    Check the level of loggings (all, info, warn, error, sql, none)
+
+def check_leveling_log(cate: str) -> bool:
+    """Check the level of loggings (all, info, warn, error, sql, none).
 
     Args:
         cate (str): category of the log message
 
     Returns:
-        bool: True if need to log, False id not log
+        bool: True if the message must be logged
     """
-    config = load_config("logLevel")
-    if config == "all":
-        return True
-    elif config == "info":
-        if cate == cat[0] or cate == cat[1] or cate == cat[2]:
-            return True
-        else:
-            return False
-    elif config == "warn":
-        if cate == cat[0] or cate == cat[1]:
-            return True
-        else:
-            return False
-    elif config == "error" and cate == cat[0]:
-        return True
-    elif config == "sql" and cate == cat[3] or cate == cat[4]:
-        return True
-    else:
-        return False
+    return cate in LEVELS.get(str(load_config("logLevel")), set())
 
-class Log():
-    def __init__(self):
-        pass
 
-    def error(message):
-        """
-        Print error message with red color
+def emit(category: str, color: str, message: object) -> None:
+    """Print and save a message if its category is enabled."""
+    if check_leveling_log(category):
+        print(f"{color}{category}{Color.reset} {message}")
+        write(category, message)
 
-        Args:
-            message (str): error message
-        """
-        if check_leveling_log(cat[0]):
-            print(f"{Color.red}{cat[0]}{Color.reset} {message}")
-            write(cat[0], message)
 
-    def warn(message):
-        """
-        Print warning message with orange color
+class Log:
+    """Print and save the logs by category."""
 
-        Args:
-            message (str): warning message
-        """
-        if check_leveling_log(cat[1]):
-            print(f"{Color.orange}{cat[1]}{Color.reset} {message}")
-            write(cat[1], message)
+    @staticmethod
+    def error(message: object) -> None:
+        """Print an error message in red."""
+        emit(cat[0], Color.red, message)
 
-    def info(message):
-        """
-        Print info message with green color
+    @staticmethod
+    def warn(message: object) -> None:
+        """Print a warning message in orange."""
+        emit(cat[1], Color.orange, message)
 
-        Args:
-            message (str): info message
-        """
-        if check_leveling_log(cat[2]):
-            print(f"{Color.green}{cat[2]}{Color.reset} {message}")
-            write(cat[2], message)
+    @staticmethod
+    def info(message: object) -> None:
+        """Print an info message in green."""
+        emit(cat[2], Color.green, message)
 
-    def log(message):
-        """
-        Print log message with white color
+    @staticmethod
+    def log(message: object) -> None:
+        """Print a log message in white."""
+        emit(cat[3], Color.reset, message)
 
-        Args:
-            message (str): log message
-        """
-        if check_leveling_log(cat[3]):
-            print(f"{Color.reset}{cat[3]}{Color.reset} {message}")
-            write(cat[3], message)
-
-    def sql(message):
-        """
-        Print sql message with blue color
-
-        Args:
-            message (str): sql message
-        """
-        if check_leveling_log(cat[4]):
-            print(f"{Color.blue}{cat[4]}{Color.reset} {message}")
-            write(cat[4], message)
+    @staticmethod
+    def sql(message: object) -> None:
+        """Print a SQL message in blue."""
+        emit(cat[4], Color.blue, message)
