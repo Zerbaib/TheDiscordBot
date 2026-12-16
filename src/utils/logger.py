@@ -1,7 +1,9 @@
 """Console, file and network logs."""
 
 import contextlib
+import io
 import socket
+import sys
 import threading
 from datetime import datetime
 from pathlib import Path
@@ -19,6 +21,23 @@ LEVELS = {
     "sql": {cat[4]},
 }
 LOG_PORT = 9999
+
+
+def utf8_console() -> None:
+    """Write the console output in UTF-8.
+
+    Without a real terminal (VS Code Code Runner, redirection to a file),
+    Python on Windows uses cp1252, which cannot encode the emojis of the
+    logs and makes every print fail.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
+utf8_console()
+# ANSI colors only in a terminal: elsewhere they show up as raw codes
+COLORED = sys.stdout.isatty()
 
 clients: list[socket.socket] = []
 
@@ -81,9 +100,11 @@ def check_leveling_log(cate: str) -> bool:
 
 def emit(category: str, color: str, message: object) -> None:
     """Print and save a message if its category is enabled."""
-    if check_leveling_log(category):
-        print(f"{color}{category}{Color.reset} {message}")
-        write(category, message)
+    if not check_leveling_log(category):
+        return
+    shown = f"{color}{category}{Color.reset}" if COLORED else category
+    print(f"{shown} {message}", flush=True)
+    write(category, message)
 
 
 class Log:
