@@ -1,249 +1,238 @@
+"""Database access."""
+
 import json
+import sys
+from pathlib import Path
+from typing import Any
 
 import mysql.connector
-from src.data.var import files
-from src.utils.logger import Log
+from mysql.connector.abstracts import (
+    MySQLConnectionAbstract,
+    MySQLCursorAbstract,
+)
+from mysql.connector.pooling import PooledMySQLConnection
 from tabulate import tabulate
 
-with open(files["instructions"], 'r') as f:
-    dbInstructions = f.read()
-with open(files["config"], 'r') as f:
-    config = json.load(f)
-    dbUser = config["dbUser"]
-    dbPass = config["dbPass"]
-    dbHost = config["dbHost"]
-    dbPort = int(config["dbPort"])
-    dbName = config["dbName"]
-def display_table(tables):
-    table_data = []
-    for table in tables:
-        table_data.append([table["table"]] + table["columns"])
+from src.data.var import files
+from src.utils.hints import Row
+from src.utils.logger import Log
 
-    # Transpose the table data
-    transposed_data = list(zip(*table_data))
+Connection = MySQLConnectionAbstract | PooledMySQLConnection
 
-    # Adjust headers to match the transposed data
-    headers = [f"Table {i+1}" for i in range(len(transposed_data[0]))] + ["Table"]
+DB_INSTRUCTIONS = Path(files["instructions"]).read_text(encoding="utf-8")
+with Path(files["config"]).open(encoding="utf-8") as config_file:
+    config = json.load(config_file)
+DB_USER = config["dbUser"]
+DB_PASS = config["dbPass"]
+DB_HOST = config["dbHost"]
+DB_PORT = int(config["dbPort"])
+DB_NAME = config["dbName"]
 
+
+def display_table(tables: list[dict[str, Any]]) -> None:
+    """Print the tables and their columns."""
+    table_data = [[table["table"], *table["columns"]] for table in tables]
+    # One column per table: transpose the rows
+    transposed_data = list(zip(*table_data, strict=False))
+    headers = [
+        *[f"Table {i + 1}" for i in range(len(transposed_data[0]))],
+        "Table",
+    ]
     print(tabulate(transposed_data, headers=headers, tablefmt="grid"))
 
 
-def connectDB():
+def connect_db() -> tuple[MySQLCursorAbstract, Connection]:
+    """Open a connection to the database."""
     try:
         conn = mysql.connector.connect(
-            user=dbUser,
-            password=dbPass,
-            host=dbHost,
-            port=dbPort,
-            database=dbName
+            user=DB_USER,
+            password=DB_PASS,
+            host=DB_HOST,
+            port=DB_PORT,
+            database=DB_NAME,
         )
-        cur = conn.cursor()
-        return cur, conn
-    except Exception as e:
+    except mysql.connector.Error as e:
         Log.error("Failed to connect to database")
         Log.error(e)
-        exit()
+        sys.exit()
+    return conn.cursor(), conn
 
-def createDB():
+
+def create_db() -> tuple[MySQLCursorAbstract, Connection]:
+    """Create the tables from structure.sql."""
+    cur, conn = connect_db()
     try:
-        cur, conn = connectDB()
-        for statement in dbInstructions.split(";"):
+        for statement in DB_INSTRUCTIONS.split(";"):
             if statement.strip():
                 cur.execute(statement)
         conn.commit()
-        return cur, conn
-    except Exception as e:
+    except mysql.connector.Error as e:
         Log.error("Failed to create database")
         Log.error(e)
-        exit()
+        sys.exit()
+    return cur, conn
 
-class Saver():
-    def __init__(self):
-        self.cursor, self.conn = createDB()
-        if self.initDB():
-            display_table(self.initDB())
+
+def where(presision: list[str]) -> str:
+    """Build the WHERE clause of a list of conditions."""
+    return " WHERE " + " AND ".join(presision) if presision else ""
+
+
+def run(query: str, params: Row | None = None) -> tuple[list[Any], int | None]:
+    """Run and commit a query.
+
+    Returns:
+        tuple: (rows, id of the inserted row)
+    """
+    cur, conn = connect_db()
+    try:
+        cur.execute(query, params or ())
+        # description is set only for the queries that return rows
+        rows = cur.fetchall() if cur.description is not None else []
+        conn.commit()
+        last_id = cur.lastrowid
+    finally:
+        conn.close()
+    Log.sql(f"{query} {params}" if params else query)
+    return rows, last_id
+
+
+class Saver:
+    """Helpers to read and write the database."""
+
+    def __init__(self) -> None:
+        """Create the tables and print them."""
+        self.cursor, self.conn = create_db()
+        tables = self.init_db()
+        if tables:
+            display_table(tables)
         else:
             print("| Aucune donnée trouvée |")
 
-    def initDB(self):
+    def init_db(self) -> list[dict[str, Any]]:
+        """List the tables and their columns."""
         try:
-            cur, conn = connectDB()
-
-            cur.execute("SHOW TABLES")
-            tables = [table[0] for table in cur.fetchall()]
-
-            table_data = []
-            for table in tables:
-                cur.execute(f"DESCRIBE {table}")
-                columns = [column[0] for column in cur.fetchall()]
-                table_data.append({"table": table, "columns": columns})
-
-            conn.commit()
-            cur.close()
-            conn.close()
-            Log.info("Database initialized")
-            return table_data
-        except Exception as e:
+            tables = [row[0] for row in run("SHOW TABLES")[0]]
+            table_data = [
+                {
+                    "table": table,
+                    "columns": [c[0] for c in run(f"DESCRIBE {table}")[0]],
+                }
+                for table in tables
+            ]
+        except mysql.connector.Error as e:
             Log.error("Failed to initialize the database")
             Log.error(e)
-            exit()
-    def fetch(dataTable, presision, dataFetch = "*"):
-        """
-        Fetch data from the database
+            sys.exit()
+        Log.info("Database initialized")
+        return table_data
 
-        Parameters:
-            dataTable (str): The table to fetch data from
-            presision (dict): The conditions to fetch data
-            dataFetch (list): The data to fetch
+    @staticmethod
+    def fetch(
+        data_table: str,
+        presision: list[str],
+        data_fetch: str | list[str] = "*",
+    ) -> list[Row]:
+        """Fetch data from the database.
+
+        Args:
+            data_table (str): The table to fetch data from
+            presision (list): The conditions to fetch data
+            data_fetch (str | list[str]): The columns to fetch
 
         Returns:
-            data (list): The fetched data
+            list: The fetched rows, empty on failure
         """
+        if isinstance(data_fetch, list):
+            data_fetch = ", ".join(data_fetch)
+        query = f"SELECT {data_fetch} FROM {data_table}{where(presision)}"
         try:
-            if type(dataFetch) == list:
-                dataFetch = ", ".join(dataFetch)
-            query = f"SELECT {dataFetch} FROM {dataTable}"
-            if presision:
-                query += f" WHERE"
-                for item in presision:
-                    query += f" {item} AND"
-                query = query[:-4]
-            Log.sql(query)
-            return sql_cur_fetchall(query)
-        except Exception as e:
-            if "list index out of range" in str(e):
-                Log.warn(e)
+            return run(query)[0]
+        except mysql.connector.Error as e:
             Log.error("Failed to fetch data")
             Log.error(e)
-            return
-    def save(dataTable, data):
-        """
-        Save data to the database
+            return []
 
-        Parameters:
-            dataTable (str): The table to save data to
+    @staticmethod
+    def save(data_table: str, data: dict[str, Any]) -> None:
+        """Save data to the database.
+
+        Args:
+            data_table (str): The table to save data to
             data (dict): The data to save
-
-        Returns:
-            None
         """
+        columns = ", ".join(data)
+        values = ", ".join(str(value) for value in data.values())
         try:
-            query = f"INSERT INTO {dataTable}"
-            query += " ("
-            for item in data:
-                query += f"{item}, "
-            query = query[:-2]
-            query += ") VALUES ("
-            for item in data:
-                query += f"{data[item]}, "
-            query = query[:-2]
-            query += ")"
-            Log.sql(query)
-
-            cur, conn = connectDB()
-            cur.execute(query)
-            conn.commit()
-            cur.close()
-            conn.close()
-        except Exception as e:
+            run(f"INSERT INTO {data_table} ({columns}) VALUES ({values})")
+        except mysql.connector.Error as e:
             Log.error("Failed to save data")
             Log.error(e)
-            return
-    def update(dataTable, presision, data):
-        """
-        Update data in the database
 
-        Parameters:
-            dataTable (str): The table to update data in
-            presision (dict): The conditions to update data
+    @staticmethod
+    def update(
+        data_table: str, presision: list[str], data: dict[str, Any]
+    ) -> None:
+        """Update data in the database.
+
+        Args:
+            data_table (str): The table to update data in
+            presision (list): The conditions to update data
             data (dict): The data to update
-
-        Returns:
-            None
         """
+        changes = ", ".join(
+            f"{key} = '{value}'"
+            if isinstance(value, str)
+            else f"{key} = {value}"
+            for key, value in data.items()
+        )
         try:
-            query = f"UPDATE {dataTable} SET"
-            for item in data:
-                if data[item] == str(data[item]):
-                    query += f" {item} = '{data[item]}',"
-                else:
-                    query += f" {item} = {data[item]},"
-            query = query[:-1]
-            if presision:
-                query += " WHERE"
-                for item in presision:
-                    query += f" {item} AND"
-                query = query[:-4]
-            Log.sql(query)
-
-            cur, conn = connectDB()
-            cur.execute(query)
-            conn.commit()
-            cur.close()
-            conn.close()
-        except Exception as e:
+            run(f"UPDATE {data_table} SET {changes}{where(presision)}")
+        except mysql.connector.Error as e:
             Log.error("Failed to update data")
             Log.error(e)
-            return
-    def query(query, params=None):
-        """
-        Execute a query
 
-        Parameters:
-            query (str): The query to execute, with %s placeholders for params
-            params (tuple): The values bound to the placeholders (escaped by the driver)
+    @staticmethod
+    def query(query: str, params: Row | None = None) -> list[Row]:
+        """Execute a query.
 
-        Returns:
-            data (list): The fetched data (empty list for queries without result)
-        """
-        try:
-            cur, conn = connectDB()
-            cur.execute(query, params)
-            # UPDATE/DELETE/INSERT have no result set to fetch
-            data = cur.fetchall() if cur.with_rows else []
-            conn.commit()
-            cur.close()
-            conn.close()
-            Log.sql(f"{query} {params}" if params else query)
-
-            return data
-        except Exception as e:
-            Log.error("Failed to execute query")
-            Log.error(e)
-            return
-
-    def execute(query, params=None):
-        """
-        Execute a write query (INSERT/UPDATE/DELETE)
-
-        Parameters:
-            query (str): The query to execute, with %s placeholders for params
-            params (tuple): The values bound to the placeholders (escaped by the driver)
+        Args:
+            query (str): The query, with %s placeholders for params
+            params (tuple): The values bound to the placeholders
 
         Returns:
-            lastrowid (int): The id of the inserted row, None on failure
+            list: The rows, empty without result or on failure
         """
         try:
-            cur, conn = connectDB()
-            cur.execute(query, params)
-            conn.commit()
-            lastrowid = cur.lastrowid
-            cur.close()
-            conn.close()
-            Log.sql(f"{query} {params}" if params else query)
-
-            return lastrowid
-        except Exception as e:
+            return run(query, params)[0]
+        except mysql.connector.Error as e:
             Log.error("Failed to execute query")
             Log.error(e)
-            return
+            return []
 
-    def close(self):
+    @staticmethod
+    def execute(query: str, params: Row | None = None) -> int | None:
+        """Execute a write query (INSERT/UPDATE/DELETE).
+
+        Args:
+            query (str): The query, with %s placeholders for params
+            params (tuple): The values bound to the placeholders
+
+        Returns:
+            int: The id of the inserted row, None on failure
+        """
+        try:
+            return run(query, params)[1]
+        except mysql.connector.Error as e:
+            Log.error("Failed to execute query")
+            Log.error(e)
+            return None
+
+    def close(self) -> None:
+        """Close the connection."""
         self.conn.close()
 
-def sql_cur_fetchall(query):
-    cur, conn = connectDB()
-    cur.execute(query)
-    data = cur.fetchall()
-    conn.close()
-    return data
+
+def sql_cur_fetchall(query: str) -> list[Row]:
+    """Run a query and return every row."""
+    return run(query)[0]
