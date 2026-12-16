@@ -14,7 +14,7 @@ import src.utils.creator
 import src.utils.loader
 import src.utils.starter
 from src.data.var import init_time, load_config, load_owner_id
-from src.utils.logger import Log
+from src.utils.logger import Log, start_server
 
 prefix = load_config("prefix")
 OWNER_ID = load_owner_id()
@@ -35,6 +35,7 @@ class Main:
         init_time(datetime.now())
         self.bot = bot
         src.utils.creator.Creator()
+        start_server()
         src.utils.loader.Loader(self.bot)
         src.utils.starter.Launch(self.bot)
 

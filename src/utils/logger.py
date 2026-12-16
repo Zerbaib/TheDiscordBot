@@ -1,4 +1,8 @@
-"""Console, file and network logs."""
+"""Console, file and network logs.
+
+A Python client can follow the logs live by connecting to LOG_HOST:LOG_PORT
+with a TCP socket: every log line is sent to it as UTF-8 text.
+"""
 
 import contextlib
 import io
@@ -20,6 +24,8 @@ LEVELS = {
     "error": {cat[0]},
     "sql": {cat[4]},
 }
+# Only this machine can connect: the logs contain the SQL queries
+LOG_HOST = "127.0.0.1"
 LOG_PORT = 9999
 
 
@@ -55,16 +61,30 @@ def client_handler(client_socket: socket.socket) -> None:
     clients.remove(client_socket)
 
 
-def start_server() -> None:
-    """Accept the clients of the log server."""
-    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    server.bind(("0.0.0.0", LOG_PORT))
-    server.listen(5)
-    print(f"Server started on port {LOG_PORT}")
+def accept_clients(server: socket.socket) -> None:
+    """Accept the clients of the log server, forever."""
     while True:
         client_socket, _ = server.accept()
         clients.append(client_socket)
-        threading.Thread(target=client_handler, args=(client_socket,)).start()
+        threading.Thread(
+            target=client_handler, args=(client_socket,), daemon=True
+        ).start()
+
+
+def start_server() -> None:
+    """Start the live log server in the background."""
+    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        server.bind((LOG_HOST, LOG_PORT))
+    except OSError as e:
+        server.close()
+        Log.warn(f"Live log server not started on port {LOG_PORT}: {e}")
+        return
+    server.listen(5)
+    threading.Thread(
+        target=accept_clients, args=(server,), daemon=True
+    ).start()
+    Log.info(f"Live log server on {LOG_HOST}:{LOG_PORT}")
 
 
 def write(category: str, message: object) -> None:

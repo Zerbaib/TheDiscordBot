@@ -231,8 +231,3 @@ class Saver:
     def close(self) -> None:
         """Close the connection."""
         self.conn.close()
-
-
-def sql_cur_fetchall(query: str) -> list[Row]:
-    """Run a query and return every row."""
-    return run(query)[0]
