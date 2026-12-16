@@ -1,0 +1,3 @@
+# Scripts keep the line endings of their shell on every system
+*.sh text eol=lf
+*.bat text eol=crlf

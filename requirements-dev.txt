@@ -1,0 +1,5 @@
+# Tools used by start.sh / start.bat to check the code before starting
+ruff==0.17.7
+# Same pyright as the one bundled in Pylance 2026.4.1 (python.analysis
+# strict mode); the nodejs extra brings its own Node.js
+pyright[nodejs]==1.1.414

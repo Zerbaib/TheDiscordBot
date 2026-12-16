@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Start the bot on Linux, macOS or Git Bash on Windows:
+#   1. create / activate the virtual environment (.venv)
+#   2. install or update the requirements
+#   3. check the code with ruff and pyright (same checks as the editor)
+#   4. start the database then the bot
+# Usage: ./start.sh [--no-check]   (--no-check skips step 3)
+set -euo pipefail
+cd "$(dirname "$0")"
+
+fail() {
+    echo
+    echo "Start aborted: $1 (or use --no-check to skip the checks)." >&2
+    exit 1
+}
+
+case "$(uname -s)" in
+    MINGW* | MSYS* | CYGWIN*) windows=1 venv_bin=.venv/Scripts ;;
+    *) windows=0 venv_bin=.venv/bin ;;
+esac
+
+if [ ! -x "$venv_bin/python" ] && [ ! -x "$venv_bin/python.exe" ]; then
+    echo "[1/4] Creating the virtual environment..."
+    if [ "$windows" = 1 ]; then
+        py -3.13 -m venv .venv 2>/dev/null || python -m venv .venv
+    else
+        python3 -m venv .venv
+    fi
+fi
+echo "[1/4] Activating the virtual environment"
+# shellcheck disable=SC1091
+source "$venv_bin/activate"
+
+echo "[2/4] Installing / updating the requirements"
+python -m pip install --quiet --upgrade pip
+python -m pip install --quiet --upgrade \
+    -r requirements.txt -r requirements-dev.txt
+
+if [ "${1:-}" = "--no-check" ]; then
+    echo "[3/4] Checks skipped"
+else
+    echo "[3/4] Checking the code: ruff"
+    ruff check . || fail "ruff found errors"
+    ruff format --check . || fail "some files are not formatted"
+    echo "[3/4] Checking the code: pyright strict"
+    pyright || fail "pyright found errors"
+fi
+
+echo "[4/4] Starting the database and the bot (Ctrl+C to stop)"
+if [ "$windows" = 1 ]; then
+    # Portable MariaDB in .mariadb/, stopped together with the bot
+    exec python db_server.py --bot
+fi
+# Linux / macOS: db_server.py is Windows only, use the system MariaDB
+if command -v systemctl >/dev/null 2>&1 \
+    && ! systemctl is-active --quiet mariadb; then
+    echo "Starting the mariadb service (sudo may ask for your password)"
+    sudo systemctl start mariadb || fail "MariaDB could not be started"
+fi
+exec python main.py
