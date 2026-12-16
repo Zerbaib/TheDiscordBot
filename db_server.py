@@ -43,14 +43,20 @@ SECRETS_FILE = BASE / "secrets.json"
 CONFIG_FILE = ROOT / "config" / "config.json"
 
 
+# ANSI colors only in a terminal: elsewhere they show up as raw codes
+COLORED = sys.stdout.isatty()
+
+
 def step(message: str) -> None:
     """Print a progress message."""
-    print(f"\033[34m[DB]\033[0m {message}", flush=True)
+    tag = "\033[34m[DB]\033[0m" if COLORED else "[DB]"
+    print(f"{tag} {message}", flush=True)
 
 
 def fail(message: str) -> NoReturn:
     """Print an error message and exit."""
-    print(f"\033[31m[DB] {message}\033[0m", flush=True)
+    text = f"[DB] {message}"
+    print(f"\033[31m{text}\033[0m" if COLORED else text, flush=True)
     sys.exit(1)
 
 
