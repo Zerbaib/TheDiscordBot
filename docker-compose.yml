@@ -21,9 +21,8 @@ services:
 
   bot:
     build: .
-    # Restarted after a crash or a reboot. /stop exits too: use
-    # "docker compose stop bot" to stop it for good
-    restart: unless-stopped
+    # The bot exits with 1 on errors (restarted) and 0 on /stop (stays off)
+    restart: on-failure
     depends_on:
       db:
         condition: service_healthy

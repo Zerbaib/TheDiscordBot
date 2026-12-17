@@ -54,7 +54,7 @@ def connect_db() -> tuple[MySQLCursorAbstract, Connection]:
     except mysql.connector.Error as e:
         Log.error("Failed to connect to database")
         Log.error(e)
-        sys.exit()
+        sys.exit(1)
     return conn.cursor(), conn
 
 
@@ -66,7 +66,7 @@ def create_db() -> tuple[MySQLCursorAbstract, Connection]:
     except (mysql.connector.Error, MigrationError) as e:
         Log.error("Failed to migrate database")
         Log.error(e)
-        sys.exit()
+        sys.exit(1)
     return cur, conn
 
 
@@ -120,7 +120,7 @@ class Saver:
         except mysql.connector.Error as e:
             Log.error("Failed to initialize the database")
             Log.error(e)
-            sys.exit()
+            sys.exit(1)
         Log.info("Database initialized")
         return table_data
 

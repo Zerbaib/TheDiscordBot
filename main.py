@@ -46,4 +46,4 @@ if __name__ == "__main__":
     except Exception as e:
         Log.error("Failed to start bot")
         Log.error(e)
-        sys.exit()
+        sys.exit(1)
