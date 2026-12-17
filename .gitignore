@@ -13,6 +13,7 @@ logs/
 .vscode/
 
 # V-Environment
+.env
 .env/
 env/
 .venv/

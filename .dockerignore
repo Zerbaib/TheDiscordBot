@@ -1,0 +1,23 @@
+# Only the code and the assets go in the image: config/ and logs/ are
+# mounted by docker-compose.yml
+.git/
+.github/
+.venv/
+venv/
+env/
+.env
+.mariadb/
+.idea/
+.vs/
+.vscode/
+__pycache__/
+*.pyc
+.ruff_cache/
+logs/
+config/config.json
+config/emojis.json
+db_server.py
+start.sh
+start.bat
+Dockerfile
+docker-compose.yml
