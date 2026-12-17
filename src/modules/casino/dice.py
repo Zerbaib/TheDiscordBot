@@ -7,7 +7,6 @@ import disnake
 from disnake.ext import commands
 
 from src.utils.casino import place_bet, set_balance
-from src.utils.error import error_embed as error
 from src.utils.hints import GuildInter, Lang
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
@@ -35,15 +34,11 @@ class Dice(commands.Cog):
     @commands.slash_command(name="dice", description="Roll a dice")
     async def dice(self, ctx: GuildInter, bet: int) -> None:
         """Run /dice: roll a dice."""
-        try:
-            lang = get_language_file(ctx.guild.preferred_locale)
-            balance = await place_bet(ctx, lang, "dice", bet)
-            if balance is None:
-                return
-            await self.roll(ctx, lang, (bet, balance))
-        except Exception as e:
-            Log.error(e)
-            await ctx.send(embed=error(e))
+        lang = get_language_file(ctx.guild.preferred_locale)
+        balance = await place_bet(ctx, lang, "dice", bet)
+        if balance is None:
+            return
+        await self.roll(ctx, lang, (bet, balance))
 
     async def roll(
         self,

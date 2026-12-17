@@ -3,7 +3,6 @@
 import disnake
 from disnake.ext import commands
 
-from src.utils.error import error_embed as error
 from src.utils.hints import Inter
 from src.utils.logger import Log
 
@@ -25,19 +24,13 @@ class Stop(commands.Cog):
     @commands.is_owner()
     async def stop(self, ctx: Inter) -> None:
         """Run /stop: stop the bot."""
-        try:
-            embed = disnake.Embed(
-                title="🛑 Stopping",
-                description="Stopping the bot...",
-                color=disnake.Color.red(),
-            )
-            await ctx.send(embed=embed, ephemeral=True)
-            await self.bot.close()
-        except Exception as e:
-            Log.error("Failed to execute /stop")
-            Log.error(e)
-            await ctx.send(embed=error(e))
-            return
+        embed = disnake.Embed(
+            title="🛑 Stopping",
+            description="Stopping the bot...",
+            color=disnake.Color.red(),
+        )
+        await ctx.send(embed=embed, ephemeral=True)
+        await self.bot.close()
 
 
 def setup(bot: commands.Bot) -> None:

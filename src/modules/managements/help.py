@@ -3,7 +3,6 @@
 import disnake
 from disnake.ext import commands
 
-from src.utils.error import error_embed as error
 from src.utils.hints import GuildInter, option
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
@@ -125,55 +124,48 @@ class Help(commands.Cog):
         ),
     ) -> None:
         """Run /help: list the commands of the bot by theme."""
-        try:
-            lang = get_language_file(
-                inter.guild.preferred_locale if inter.guild else None
-            )
-            texts = lang["Help"]
-            grouped = await self.available_commands(inter)
+        lang = get_language_file(
+            inter.guild.preferred_locale if inter.guild else None
+        )
+        texts = lang["Help"]
+        grouped = await self.available_commands(inter)
 
-            if theme is None:
-                embed = disnake.Embed(
-                    title=texts["title"],
-                    description=texts["description"],
-                    color=disnake.Color.blurple(),
-                )
-                for name, cmds in grouped.items():
-                    embed.add_field(
-                        name=f"{themes[name]} {texts['themes'][name]['name']}",
-                        value=f"{texts['themes'][name]['description']}\n"
-                        + texts["count"].format(count=len(cmds)),
-                        inline=True,
-                    )
-                embed.set_footer(text=texts["footer"])
-                await inter.response.send_message(embed=embed, ephemeral=True)
-                return
-
+        if theme is None:
             embed = disnake.Embed(
-                title=f"{themes[theme]} {texts['themes'][theme]['name']}",
+                title=texts["title"],
+                description=texts["description"],
                 color=disnake.Color.blurple(),
             )
-            if theme not in grouped:
-                embed.description = texts["empty"]
-                await inter.response.send_message(embed=embed, ephemeral=True)
-                return
-
-            lines = [
-                line
-                for command in grouped[theme]
-                for line in self.command_lines(command)
-            ]
-            embed.description = (
-                texts["themes"][theme]["description"]
-                + "\n\n"
-                + "\n".join(lines)
-            )
-            embed.set_footer(text=texts["legend"])
+            for name, cmds in grouped.items():
+                embed.add_field(
+                    name=f"{themes[name]} {texts['themes'][name]['name']}",
+                    value=f"{texts['themes'][name]['description']}\n"
+                    + texts["count"].format(count=len(cmds)),
+                    inline=True,
+                )
+            embed.set_footer(text=texts["footer"])
             await inter.response.send_message(embed=embed, ephemeral=True)
-        except Exception as e:
-            Log.error("Failed to execute /help")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+            return
+
+        embed = disnake.Embed(
+            title=f"{themes[theme]} {texts['themes'][theme]['name']}",
+            color=disnake.Color.blurple(),
+        )
+        if theme not in grouped:
+            embed.description = texts["empty"]
+            await inter.response.send_message(embed=embed, ephemeral=True)
+            return
+
+        lines = [
+            line
+            for command in grouped[theme]
+            for line in self.command_lines(command)
+        ]
+        embed.description = (
+            texts["themes"][theme]["description"] + "\n\n" + "\n".join(lines)
+        )
+        embed.set_footer(text=texts["legend"])
+        await inter.response.send_message(embed=embed, ephemeral=True)
 
 
 def setup(bot: commands.Bot) -> None:

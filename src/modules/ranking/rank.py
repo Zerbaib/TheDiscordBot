@@ -8,7 +8,6 @@ from disnake.ext import commands
 from PIL import Image, ImageDraw, ImageFont
 
 from src.data.var import files, folders, get_rank_info_config
-from src.utils.error import error_embed as error
 from src.utils.hints import GuildInter, Row
 from src.utils.images import circle
 from src.utils.lang import get_language_file
@@ -118,33 +117,28 @@ class Rank(commands.Cog):
         member: disnake.Member | None = None,
     ) -> None:
         """Run /rank: check your rank."""
-        try:
-            texts = get_language_file(ctx.guild.preferred_locale)["Ranking"]
-            user = member or ctx.author
-            rows = None
-            if not user.bot:
-                rows = Saver.fetch(
-                    self.data_table,
-                    [f"userID = {user.id}", f"guildID = {ctx.guild.id}"],
-                    ["xp", "level", "grade"],
-                )
-            if not rows:
-                key = "isBot" if user.bot else "notRank"
-                embed = disnake.Embed(
-                    title=texts["rank"]["title"],
-                    description=texts["rank"]["errors"][key].format(
-                        mention=user.mention
-                    ),
-                    color=disnake.Color.blurple(),
-                )
-                await ctx.send(embed=embed)
-                return
-            card = await self.build_card(user, rows[0])
-            await ctx.send(file=disnake.File(card, filename="rank.png"))
-        except Exception as e:
-            Log.error("Failed to execute /rank")
-            Log.error(e)
-            await ctx.send(embed=error(e))
+        texts = get_language_file(ctx.guild.preferred_locale)["Ranking"]
+        user = member or ctx.author
+        rows = None
+        if not user.bot:
+            rows = Saver.fetch(
+                self.data_table,
+                [f"userID = {user.id}", f"guildID = {ctx.guild.id}"],
+                ["xp", "level", "grade"],
+            )
+        if not rows:
+            key = "isBot" if user.bot else "notRank"
+            embed = disnake.Embed(
+                title=texts["rank"]["title"],
+                description=texts["rank"]["errors"][key].format(
+                    mention=user.mention
+                ),
+                color=disnake.Color.blurple(),
+            )
+            await ctx.send(embed=embed)
+            return
+        card = await self.build_card(user, rows[0])
+        await ctx.send(file=disnake.File(card, filename="rank.png"))
 
 
 def setup(bot: commands.Bot) -> None:

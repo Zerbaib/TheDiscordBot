@@ -6,7 +6,6 @@
 import disnake
 from disnake.ext import commands
 
-from src.utils.error import error_embed as error
 from src.utils.guildconfig import format_config, set_config, settings
 from src.utils.hints import GuildInter, option
 from src.utils.lang import get_language_file
@@ -43,33 +42,28 @@ class Set(commands.Cog):
         target: disnake.abc.GuildChannel | disnake.Role | None,
     ) -> None:
         """Save a setting and answer with the new config."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            texts = lang["Config"]
-            set_config(inter.guild.id, key, target.id if target else None)
-            description = texts["updated"].format(
-                key=texts["keys"][key],
-                value=target.mention if target else texts["notSet"],
-            )
-            embed = disnake.Embed(
-                title=texts["title"],
-                description=description,
-                color=disnake.Color.green(),
-            )
-            embed.add_field(
-                name=texts["current"],
-                value=format_config(inter.guild, lang),
-                inline=False,
-            )
-            await inter.response.send_message(embed=embed, ephemeral=True)
-            Log.log(
-                f"SETTING on {inter.guild.id} [+] {key} = "
-                f"{target.id if target else None} by {inter.author.id}"
-            )
-        except Exception as e:
-            Log.error(f"Failed to execute /set ({key})")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+        lang = get_language_file(inter.guild.preferred_locale)
+        texts = lang["Config"]
+        set_config(inter.guild.id, key, target.id if target else None)
+        description = texts["updated"].format(
+            key=texts["keys"][key],
+            value=target.mention if target else texts["notSet"],
+        )
+        embed = disnake.Embed(
+            title=texts["title"],
+            description=description,
+            color=disnake.Color.green(),
+        )
+        embed.add_field(
+            name=texts["current"],
+            value=format_config(inter.guild, lang),
+            inline=False,
+        )
+        await inter.response.send_message(embed=embed, ephemeral=True)
+        Log.log(
+            f"SETTING on {inter.guild.id} [+] {key} = "
+            f"{target.id if target else None} by {inter.author.id}"
+        )
 
     @commands.slash_command(
         name="set",

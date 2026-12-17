@@ -10,7 +10,6 @@ import disnake
 from disnake.ext import commands, tasks
 
 from src.utils.duration import parse_duration
-from src.utils.error import error_embed as error
 from src.utils.hints import GuildInter, option
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
@@ -70,40 +69,33 @@ class Sanctions(commands.Cog):
         ),
     ) -> None:
         """Run /timeout: timeout a member."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            reason = reason or lang["Moderation"]["noReason"]
-            error_key = check_target(inter, member)
-            if error_key:
-                await inter.response.send_message(
-                    embed=mod_error(lang, error_key), ephemeral=True
-                )
-                return
-            seconds = parse_duration(duration)
-            if not seconds:
-                await inter.response.send_message(
-                    embed=mod_error(lang, "invalidDuration"), ephemeral=True
-                )
-                return
-            if seconds > MAX_TIMEOUT:
-                await inter.response.send_message(
-                    embed=mod_error(lang, "tooLong"), ephemeral=True
-                )
-                return
-            await inter.response.defer()
+        lang = get_language_file(inter.guild.preferred_locale)
+        reason = reason or lang["Moderation"]["noReason"]
+        error_key = check_target(inter, member)
+        if error_key:
+            await inter.response.send_message(
+                embed=mod_error(lang, error_key), ephemeral=True
+            )
+            return
+        seconds = parse_duration(duration)
+        if not seconds:
+            await inter.response.send_message(
+                embed=mod_error(lang, "invalidDuration"), ephemeral=True
+            )
+            return
+        if seconds > MAX_TIMEOUT:
+            await inter.response.send_message(
+                embed=mod_error(lang, "tooLong"), ephemeral=True
+            )
+            return
+        await inter.response.defer()
 
-            sanction = Sanction(
-                inter.guild, member, inter.author, "timeout", reason, seconds
-            )
-            await member.timeout(
-                duration=seconds, reason=sanction.audit_reason
-            )
-            await dm_sanction(sanction)
-            await finish_sanction(inter, lang, sanction)
-        except Exception as e:
-            Log.error("Failed to execute /timeout")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+        sanction = Sanction(
+            inter.guild, member, inter.author, "timeout", reason, seconds
+        )
+        await member.timeout(duration=seconds, reason=sanction.audit_reason)
+        await dm_sanction(sanction)
+        await finish_sanction(inter, lang, sanction)
 
     @commands.slash_command(
         name="untimeout",
@@ -120,25 +112,20 @@ class Sanctions(commands.Cog):
         ),
     ) -> None:
         """Run /untimeout: remove the timeout of a member."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            reason = reason or lang["Moderation"]["noReason"]
-            if not member.current_timeout:
-                await inter.response.send_message(
-                    embed=mod_error(lang, "notTimedOut"), ephemeral=True
-                )
-                return
-            await inter.response.defer()
-
-            sanction = Sanction(
-                inter.guild, member, inter.author, "untimeout", reason
+        lang = get_language_file(inter.guild.preferred_locale)
+        reason = reason or lang["Moderation"]["noReason"]
+        if not member.current_timeout:
+            await inter.response.send_message(
+                embed=mod_error(lang, "notTimedOut"), ephemeral=True
             )
-            await member.timeout(duration=None, reason=sanction.audit_reason)
-            await finish_sanction(inter, lang, sanction)
-        except Exception as e:
-            Log.error("Failed to execute /untimeout")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+            return
+        await inter.response.defer()
+
+        sanction = Sanction(
+            inter.guild, member, inter.author, "untimeout", reason
+        )
+        await member.timeout(duration=None, reason=sanction.audit_reason)
+        await finish_sanction(inter, lang, sanction)
 
     @commands.slash_command(
         name="kick",
@@ -155,28 +142,21 @@ class Sanctions(commands.Cog):
         ),
     ) -> None:
         """Run /kick: kick a member."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            reason = reason or lang["Moderation"]["noReason"]
-            error_key = check_target(inter, member)
-            if error_key:
-                await inter.response.send_message(
-                    embed=mod_error(lang, error_key), ephemeral=True
-                )
-                return
-            await inter.response.defer()
-
-            sanction = Sanction(
-                inter.guild, member, inter.author, "kick", reason
+        lang = get_language_file(inter.guild.preferred_locale)
+        reason = reason or lang["Moderation"]["noReason"]
+        error_key = check_target(inter, member)
+        if error_key:
+            await inter.response.send_message(
+                embed=mod_error(lang, error_key), ephemeral=True
             )
-            # DM before the kick: the bot can't reach the member once they left
-            await dm_sanction(sanction)
-            await member.kick(reason=sanction.audit_reason)
-            await finish_sanction(inter, lang, sanction)
-        except Exception as e:
-            Log.error("Failed to execute /kick")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+            return
+        await inter.response.defer()
+
+        sanction = Sanction(inter.guild, member, inter.author, "kick", reason)
+        # DM before the kick: the bot can't reach the member once they left
+        await dm_sanction(sanction)
+        await member.kick(reason=sanction.audit_reason)
+        await finish_sanction(inter, lang, sanction)
 
     @commands.slash_command(
         name="ban",
@@ -203,47 +183,42 @@ class Sanctions(commands.Cog):
         ),
     ) -> None:
         """Run /ban: ban a user (temporarily if a duration is given)."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            reason = reason or lang["Moderation"]["noReason"]
-            member = inter.guild.get_member(user.id)
-            error_key = check_target(inter, member or user)
-            if error_key:
+        lang = get_language_file(inter.guild.preferred_locale)
+        reason = reason or lang["Moderation"]["noReason"]
+        member = inter.guild.get_member(user.id)
+        error_key = check_target(inter, member or user)
+        if error_key:
+            await inter.response.send_message(
+                embed=mod_error(lang, error_key), ephemeral=True
+            )
+            return
+        seconds = None
+        if duration:
+            seconds = parse_duration(duration)
+            if not seconds:
                 await inter.response.send_message(
-                    embed=mod_error(lang, error_key), ephemeral=True
+                    embed=mod_error(lang, "invalidDuration"),
+                    ephemeral=True,
                 )
                 return
-            seconds = None
-            if duration:
-                seconds = parse_duration(duration)
-                if not seconds:
-                    await inter.response.send_message(
-                        embed=mod_error(lang, "invalidDuration"),
-                        ephemeral=True,
-                    )
-                    return
-            await inter.response.defer()
+        await inter.response.defer()
 
-            sanction = Sanction(
-                inter.guild,
-                user,
-                inter.author,
-                "tempban" if seconds else "ban",
-                reason,
-                seconds,
-            )
-            if member:
-                await dm_sanction(sanction)
-            await inter.guild.ban(
-                user,
-                clean_history_duration=timedelta(hours=delete_messages),
-                reason=sanction.audit_reason,
-            )
-            await finish_sanction(inter, lang, sanction)
-        except Exception as e:
-            Log.error("Failed to execute /ban")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+        sanction = Sanction(
+            inter.guild,
+            user,
+            inter.author,
+            "tempban" if seconds else "ban",
+            reason,
+            seconds,
+        )
+        if member:
+            await dm_sanction(sanction)
+        await inter.guild.ban(
+            user,
+            clean_history_duration=timedelta(hours=delete_messages),
+            reason=sanction.audit_reason,
+        )
+        await finish_sanction(inter, lang, sanction)
 
     @commands.slash_command(
         name="softban",
@@ -265,33 +240,28 @@ class Sanctions(commands.Cog):
         ),
     ) -> None:
         """Run /softban: kick a member and delete their recent messages."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            reason = reason or lang["Moderation"]["noReason"]
-            error_key = check_target(inter, member)
-            if error_key:
-                await inter.response.send_message(
-                    embed=mod_error(lang, error_key), ephemeral=True
-                )
-                return
-            await inter.response.defer()
+        lang = get_language_file(inter.guild.preferred_locale)
+        reason = reason or lang["Moderation"]["noReason"]
+        error_key = check_target(inter, member)
+        if error_key:
+            await inter.response.send_message(
+                embed=mod_error(lang, error_key), ephemeral=True
+            )
+            return
+        await inter.response.defer()
 
-            sanction = Sanction(
-                inter.guild, member, inter.author, "softban", reason
-            )
-            # Ban + immediate unban: kicks the member, deletes their messages
-            await dm_sanction(sanction)
-            await inter.guild.ban(
-                member,
-                clean_history_duration=timedelta(hours=delete_messages),
-                reason=sanction.audit_reason,
-            )
-            await inter.guild.unban(member, reason=f"{inter.author}: softban")
-            await finish_sanction(inter, lang, sanction)
-        except Exception as e:
-            Log.error("Failed to execute /softban")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+        sanction = Sanction(
+            inter.guild, member, inter.author, "softban", reason
+        )
+        # Ban + immediate unban: kicks the member, deletes their messages
+        await dm_sanction(sanction)
+        await inter.guild.ban(
+            member,
+            clean_history_duration=timedelta(hours=delete_messages),
+            reason=sanction.audit_reason,
+        )
+        await inter.guild.unban(member, reason=f"{inter.author}: softban")
+        await finish_sanction(inter, lang, sanction)
 
     @commands.slash_command(
         name="unban",
@@ -310,32 +280,27 @@ class Sanctions(commands.Cog):
         ),
     ) -> None:
         """Run /unban: unban a user."""
+        lang = get_language_file(inter.guild.preferred_locale)
+        reason = reason or lang["Moderation"]["noReason"]
         try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            reason = reason or lang["Moderation"]["noReason"]
-            try:
-                ban = await inter.guild.fetch_ban(disnake.Object(user_id))
-            except disnake.NotFound:
-                await inter.response.send_message(
-                    embed=mod_error(lang, "notBanned"), ephemeral=True
-                )
-                return
-            await inter.response.defer()
+            ban = await inter.guild.fetch_ban(disnake.Object(user_id))
+        except disnake.NotFound:
+            await inter.response.send_message(
+                embed=mod_error(lang, "notBanned"), ephemeral=True
+            )
+            return
+        await inter.response.defer()
 
-            sanction = Sanction(
-                inter.guild, ban.user, inter.author, "unban", reason
-            )
-            await inter.guild.unban(ban.user, reason=sanction.audit_reason)
-            Saver.execute(
-                "UPDATE sanctions SET active = 0 WHERE guildID = %s "
-                "AND userID = %s AND type = 'tempban'",
-                (inter.guild.id, ban.user.id),
-            )
-            await finish_sanction(inter, lang, sanction)
-        except Exception as e:
-            Log.error("Failed to execute /unban")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+        sanction = Sanction(
+            inter.guild, ban.user, inter.author, "unban", reason
+        )
+        await inter.guild.unban(ban.user, reason=sanction.audit_reason)
+        Saver.execute(
+            "UPDATE sanctions SET active = 0 WHERE guildID = %s "
+            "AND userID = %s AND type = 'tempban'",
+            (inter.guild.id, ban.user.id),
+        )
+        await finish_sanction(inter, lang, sanction)
 
     @tasks.loop(seconds=60)
     async def check_tempbans(self) -> None:

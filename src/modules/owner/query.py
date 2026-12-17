@@ -3,7 +3,6 @@
 import disnake
 from disnake.ext import commands
 
-from src.utils.error import error_embed as error
 from src.utils.hints import Inter
 from src.utils.logger import Log
 from src.utils.saver import Saver
@@ -26,35 +25,27 @@ class Query(commands.Cog):
     @commands.is_owner()
     async def query(self, ctx: Inter, request: str) -> None:
         """Run /query: query the database."""
-        try:
-            query = request
-            result = Saver.query(query)
-            embed = disnake.Embed(
-                description=f"```{result}```"
-                if result
-                else f"```sql\n{query}```",
-                color=disnake.Color.green(),
+        query = request
+        result = Saver.query(query)
+        embed = disnake.Embed(
+            description=f"```{result}```" if result else f"```sql\n{query}```",
+            color=disnake.Color.green(),
+        )
+
+        if not result:
+            embed.description = (
+                f"```sql\n{query}```\n*Query executed successfully*"
             )
+            embed.color = disnake.Color.blurple()
+            embed.title = "🔍 Query (No return)"
+        else:
+            embed.description = (
+                f"```{result}```\n*Query executed successfully*"
+            )
+            embed.color = disnake.Color.blurple()
+            embed.title = "🔍 Query"
 
-            if not result:
-                embed.description = (
-                    f"```sql\n{query}```\n*Query executed successfully*"
-                )
-                embed.color = disnake.Color.blurple()
-                embed.title = "🔍 Query (No return)"
-            else:
-                embed.description = (
-                    f"```{result}```\n*Query executed successfully*"
-                )
-                embed.color = disnake.Color.blurple()
-                embed.title = "🔍 Query"
-
-            await ctx.send(embed=embed, ephemeral=True)
-        except Exception as e:
-            Log.error("Failed to execute /query")
-            Log.error(e)
-            await ctx.send(embed=error(e))
-            return
+        await ctx.send(embed=embed, ephemeral=True)
 
 
 def setup(bot: commands.Bot) -> None:
