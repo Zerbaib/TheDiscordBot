@@ -92,7 +92,8 @@ logs/                One log file per run
 src/modules/         Cogs, one folder per theme, loaded automatically
 src/utils/           Shared code (database, logs, sanctions, tickets...)
 src/lang/            FR and EN texts
-src/data/            Constants, database structure, version
+src/data/            Constants, version
+src/data/migrations/ Numbered database schema scripts
 ```
 
 ## Development
@@ -106,6 +107,16 @@ pyright
 ```
 
 To add a command, create a cog in a folder of `src/modules/`: the loader picks it up at the next start. Use the type aliases of `src/utils/hints.py` (`GuildInter`, `Lang`, `option()`...) to stay compatible with strict mode.
+
+### Database changes
+
+The schema is built by numbered scripts in `src/data/migrations/`. The database keeps the number of the last script it ran in the `schema_version` table, and at each start the bot runs only the newer scripts, in order. To change the schema (new column, new table...):
+
+1. Add a file with the next free number, for example `002_add_lang.sql`. Never edit a script that is already merged.
+2. Write the SQL statements, separated by `;` (no `;` inside a string or a comment).
+3. Restart the bot: every database, new or existing, gets the change.
+
+If the database has a higher version than the scripts of the bot (an older bot on a newer database), the bot stops instead of running on a schema it does not know.
 
 ## License
 
