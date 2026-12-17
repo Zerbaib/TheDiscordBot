@@ -1,0 +1,35 @@
+# Same checks as start.sh / start.bat: ruff (lint and format) and pyright
+# in strict mode, on every push and pull request.
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      # pyrightconfig.json reads the packages from .venv
+      - name: Install dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Ruff lint
+        run: .venv/bin/ruff check --output-format=github .
+
+      - name: Ruff format
+        run: .venv/bin/ruff format --check .
+
+      - name: Pyright
+        run: .venv/bin/pyright
