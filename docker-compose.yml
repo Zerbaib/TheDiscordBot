@@ -27,7 +27,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      # Live log server: answers only when logPassword is set in config.json
+      # Live log server (no password: keep this port off the internet)
       - "${LOG_PORT:-9999}:9999"
     volumes:
       # config.json (dbHost "db"), rank.json and emojis.json
