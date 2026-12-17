@@ -3,7 +3,7 @@
 #   1. create / activate the virtual environment (.venv)
 #   2. install or update the requirements
 #   3. check the code with ruff and pyright (same checks as the editor)
-#   4. start the database then the bot
+#   4. start the database (set it up on first launch) then the bot
 # Usage: ./start.sh [--no-check]   (--no-check skips step 3)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -42,8 +42,18 @@ else
     echo "[3/4] Checking the code: ruff"
     ruff check . || fail "ruff found errors"
     ruff format --check . || fail "some files are not formatted"
-    echo "[3/4] Checking the code: pyright strict"
-    pyright || fail "pyright found errors"
+    # pyright runs on Node.js, whose default memory limit is a quarter of
+    # the RAM: too low on a small server (out of memory). Raise it, and skip
+    # pyright when there is really not enough free RAM (ruff still ran)
+    free_mb=$(awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo \
+        2>/dev/null || true)
+    if [ -n "$free_mb" ] && [ "$free_mb" -lt 700 ]; then
+        echo "[3/4] pyright skipped: only ${free_mb} MB of free RAM (700 needed)"
+    else
+        echo "[3/4] Checking the code: pyright strict"
+        NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=1024}" pyright \
+            || fail "pyright found errors"
+    fi
 fi
 
 echo "[4/4] Starting the database and the bot (Ctrl+C to stop)"
@@ -51,10 +61,7 @@ if [ "$windows" = 1 ]; then
     # Portable MariaDB in .mariadb/, stopped together with the bot
     exec python db_server.py --bot
 fi
-# Linux / macOS: db_server.py is Windows only, use the system MariaDB
-if command -v systemctl >/dev/null 2>&1 \
-    && ! systemctl is-active --quiet mariadb; then
-    echo "Starting the mariadb service (sudo may ask for your password)"
-    sudo systemctl start mariadb || fail "MariaDB could not be started"
-fi
+# Linux: start the system MariaDB. On first launch, db_setup.py installs it
+# if needed, creates the database and its user and fills config.json
+python db_setup.py || exit 1
 exec python main.py

@@ -23,7 +23,7 @@ A multipurpose Discord bot written in Python with [disnake](https://github.com/D
 
 - Python 3.13
 - A Discord application with a bot token. In the developer portal, enable the three privileged intents (Presence, Server Members, Message Content).
-- MariaDB: installed automatically on Windows by `db_server.py`. On Linux, install `mariadb-server`.
+- MariaDB: installed automatically on Windows by `db_server.py`. On Linux (Debian, Ubuntu), installed automatically by `start.sh` with apt.
 
 ## Start the bot
 
@@ -38,12 +38,12 @@ The script:
 
 1. creates and activates the virtual environment `.venv`;
 2. installs or updates `requirements.txt` and `requirements-dev.txt`;
-3. checks the code with ruff and pyright (strict mode). Any error stops the start; `--no-check` skips this step;
+3. checks the code with ruff and pyright (strict mode). Any error stops the start; `--no-check` skips this step. pyright is skipped when less than 700 MB of RAM is free;
 4. starts the database and then the bot. Ctrl+C stops both.
 
 On Windows, `db_server.py` downloads a portable MariaDB into `.mariadb/` (no admin rights needed). It then creates the database and its user, and writes their settings into `config/config.json`.
 
-On Linux, `start.sh` starts the `mariadb` service. Create the database and its user yourself, then fill in the `db*` keys described below. The tables are created by the bot when it starts.
+On Linux, `start.sh` runs `db_setup.py`. On first launch (while the `db*` keys of `config/config.json` are not filled), it installs `mariadb-server` with apt if needed, creates the `thediscordbot` database and the `bot` user with a generated password, and writes their settings into `config/config.json`. It needs root, or sudo. On every launch it starts the `mariadb` service if it is stopped. The tables are created by the bot when it starts. To use a remote server instead, fill in the `db*` keys yourself.
 
 ## Run with Docker
 
@@ -144,6 +144,7 @@ Each line is also written to `logs/`, one file per run. `logLevel` filters the c
 ```
 main.py              Bot entry point
 db_server.py         Local MariaDB server (Windows)
+db_setup.py          Installs and sets up MariaDB (Linux)
 Dockerfile           Image of the bot
 docker-compose.yml   Bot + MariaDB with Docker
 start.bat, start.sh  Checks then starts the database and the bot

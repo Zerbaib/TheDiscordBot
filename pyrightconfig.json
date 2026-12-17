@@ -1,5 +1,5 @@
 {
-    "include": ["main.py", "db_server.py", "src"],
+    "include": ["main.py", "db_server.py", "db_setup.py", "src"],
     "exclude": ["**/__pycache__", ".venv", ".mariadb"],
     "venvPath": ".",
     "venv": ".venv",
