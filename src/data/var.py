@@ -116,24 +116,42 @@ class Version:
 
     file_name = "version"
     LOCAL_VERSION_FILE = files["version"]
-    ONLINE_VERSION_FILE = (
-        f"{Git.RAW_LINK}{Git.repos}{Git.branch}/src/data/{file_name}"
-    )
+    DEFAULT_BRANCH = "main"
+
+    @staticmethod
+    def online_url(branch: str) -> str:
+        """Link to the version file of a branch on GitHub."""
+        return (
+            f"{Git.RAW_LINK}{Git.repos}/{branch}/src/data/{Version.file_name}"
+        )
 
     @staticmethod
     def get_local() -> str:
         """Read the local version."""
-        return Path(Version.LOCAL_VERSION_FILE).read_text(encoding="utf-8")
+        return (
+            Path(Version.LOCAL_VERSION_FILE)
+            .read_text(encoding="utf-8")
+            .strip()
+        )
 
     @staticmethod
     def get_online() -> str | None:
-        """Read the version on GitHub (None if offline)."""
-        try:
-            response = requests.get(Version.ONLINE_VERSION_FILE, timeout=10)
-            response.raise_for_status()
-        except requests.RequestException:
-            return None
-        return response.text
+        """Read the version on GitHub (None if offline).
+
+        Uses the current branch, or main when the branch is not on GitHub
+        (never pushed, detached HEAD).
+        """
+        branches = [Git.branch.lstrip("/")]
+        if branches[0] != Version.DEFAULT_BRANCH:
+            branches.append(Version.DEFAULT_BRANCH)
+        for branch in branches:
+            try:
+                response = requests.get(Version.online_url(branch), timeout=10)
+            except requests.RequestException:
+                return None
+            if response.ok:
+                return response.text.strip()
+        return None
 
 
 def get_rank_info_config(index: str) -> dict[str, Any]:
