@@ -7,7 +7,6 @@ from datetime import timedelta
 import disnake
 from disnake.ext import commands
 
-from src.utils.error import error_embed as error
 from src.utils.hints import GuildInter, option
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
@@ -56,48 +55,41 @@ class Poll(commands.Cog):
         ),
     ) -> None:
         """Run /poll: create a poll."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            texts = lang["Poll"]
-            items = [
-                answer.strip()
-                for answer in answers.split("|")
-                if answer.strip()
-            ]
+        lang = get_language_file(inter.guild.preferred_locale)
+        texts = lang["Poll"]
+        items = [
+            answer.strip() for answer in answers.split("|") if answer.strip()
+        ]
 
-            error_key = None
-            if not MIN_ANSWERS <= len(items) <= MAX_ANSWERS:
-                error_key = "answers"
-            elif any(len(answer) > MAX_ANSWER_LENGTH for answer in items):
-                error_key = "answerLength"
-            if error_key:
-                embed = disnake.Embed(
-                    title=texts["errors"]["title"],
-                    description=texts["errors"][error_key],
-                    color=disnake.Color.red(),
-                )
-                await inter.response.send_message(embed=embed, ephemeral=True)
-                return
+        error_key = None
+        if not MIN_ANSWERS <= len(items) <= MAX_ANSWERS:
+            error_key = "answers"
+        elif any(len(answer) > MAX_ANSWER_LENGTH for answer in items):
+            error_key = "answerLength"
+        if error_key:
+            embed = disnake.Embed(
+                title=texts["errors"]["title"],
+                description=texts["errors"][error_key],
+                color=disnake.Color.red(),
+            )
+            await inter.response.send_message(embed=embed, ephemeral=True)
+            return
 
-            poll = disnake.Poll(
-                question,
-                answers=list[str | disnake.PollAnswer](items),
-                duration=timedelta(hours=duration),
-                allow_multiselect=multiple,
-            )
-            await inter.response.send_message(
-                content=texts["by"].format(user=inter.author.mention),
-                poll=poll,
-                allowed_mentions=disnake.AllowedMentions.none(),
-            )
-            Log.log(
-                f"POLL on {inter.guild.id} by {inter.author.id} "
-                f"({len(items)} answers, {duration}h)"
-            )
-        except Exception as e:
-            Log.error("Failed to execute /poll")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+        poll = disnake.Poll(
+            question,
+            answers=list[str | disnake.PollAnswer](items),
+            duration=timedelta(hours=duration),
+            allow_multiselect=multiple,
+        )
+        await inter.response.send_message(
+            content=texts["by"].format(user=inter.author.mention),
+            poll=poll,
+            allowed_mentions=disnake.AllowedMentions.none(),
+        )
+        Log.log(
+            f"POLL on {inter.guild.id} by {inter.author.id} "
+            f"({len(items)} answers, {duration}h)"
+        )
 
 
 def setup(bot: commands.Bot) -> None:

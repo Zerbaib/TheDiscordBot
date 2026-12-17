@@ -6,7 +6,6 @@
 import disnake
 from disnake.ext import commands
 
-from src.utils.error import error_embed as error
 from src.utils.hints import GuildInter, option
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
@@ -50,39 +49,32 @@ class Warn(commands.Cog):
         ),
     ) -> None:
         """Run /warn: warn a member."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            reason = reason or lang["Moderation"]["noReason"]
-            error_key = check_target(inter, member)
-            if error_key:
-                await inter.response.send_message(
-                    embed=mod_error(lang, error_key), ephemeral=True
-                )
-                return
-            await inter.response.defer()
-
-            sanction = Sanction(
-                inter.guild, member, inter.author, "warn", reason
+        lang = get_language_file(inter.guild.preferred_locale)
+        reason = reason or lang["Moderation"]["noReason"]
+        error_key = check_target(inter, member)
+        if error_key:
+            await inter.response.send_message(
+                embed=mod_error(lang, error_key), ephemeral=True
             )
-            await finish_sanction(inter, lang, sanction)
-            await dm_sanction(sanction)
+            return
+        await inter.response.defer()
 
-            auto = await apply_auto_sanction(inter.guild, member)
-            if auto:
-                action_name = lang["Moderation"]["actions"][auto.action] + (
-                    f" ({auto.duration})" if auto.duration else ""
+        sanction = Sanction(inter.guild, member, inter.author, "warn", reason)
+        await finish_sanction(inter, lang, sanction)
+        await dm_sanction(sanction)
+
+        auto = await apply_auto_sanction(inter.guild, member)
+        if auto:
+            action_name = lang["Moderation"]["actions"][auto.action] + (
+                f" ({auto.duration})" if auto.duration else ""
+            )
+            await inter.followup.send(
+                lang["AutoSanction"]["applied"].format(
+                    user=member.mention,
+                    action=action_name,
+                    id=auto.case_id,
                 )
-                await inter.followup.send(
-                    lang["AutoSanction"]["applied"].format(
-                        user=member.mention,
-                        action=action_name,
-                        id=auto.case_id,
-                    )
-                )
-        except Exception as e:
-            Log.error("Failed to execute /warn")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+            )
 
     @commands.slash_command(
         name="warnings",
@@ -96,62 +88,53 @@ class Warn(commands.Cog):
         user: disnake.User = option(description="Member to check"),
     ) -> None:
         """Run /warnings: show the sanctions of a member."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            texts = lang["Moderation"]["warnings"]
-            rows = (
-                Saver.query(
-                    "SELECT id, type, reason, moderatorID, createdAt FROM "
-                    "sanctions WHERE guildID = %s AND userID = %s ORDER BY "
-                    "id DESC",
-                    (inter.guild.id, user.id),
-                )
-                or []
+        lang = get_language_file(inter.guild.preferred_locale)
+        texts = lang["Moderation"]["warnings"]
+        rows = (
+            Saver.query(
+                "SELECT id, type, reason, moderatorID, createdAt FROM "
+                "sanctions WHERE guildID = %s AND userID = %s ORDER BY "
+                "id DESC",
+                (inter.guild.id, user.id),
             )
+            or []
+        )
 
-            if not rows:
-                embed = disnake.Embed(
-                    title=texts["title"].format(user=user.display_name),
-                    description=texts["empty"].format(user=user.mention),
-                    color=disnake.Color.green(),
-                )
-                await inter.response.send_message(embed=embed, ephemeral=True)
-                return
-
-            lines = [
-                texts["line"].format(
-                    id=case_id,
-                    action=lang["Moderation"]["actions"].get(
-                        sanction, sanction
-                    ),
-                    date=created_at,
-                    moderator=moderatorID,
-                    reason=reason,
-                )
-                for case_id, sanction, reason, moderatorID, created_at in rows[
-                    :10
-                ]
-            ]
-            counts: dict[str, int] = {}
-            for row in rows:
-                counts[row[1]] = counts.get(row[1], 0) + 1
-            summary = " • ".join(
-                f"{lang['Moderation']['actions'].get(k, k)}: `{v}`"
-                for k, v in counts.items()
-            )
-
+        if not rows:
             embed = disnake.Embed(
                 title=texts["title"].format(user=user.display_name),
-                description=summary + "\n\n" + "\n".join(lines),
-                color=disnake.Color.orange(),
+                description=texts["empty"].format(user=user.mention),
+                color=disnake.Color.green(),
             )
-            embed.set_thumbnail(url=user.display_avatar.url)
-            embed.set_footer(text=texts["footer"].format(count=len(rows)))
             await inter.response.send_message(embed=embed, ephemeral=True)
-        except Exception as e:
-            Log.error("Failed to execute /warnings")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+            return
+
+        lines = [
+            texts["line"].format(
+                id=case_id,
+                action=lang["Moderation"]["actions"].get(sanction, sanction),
+                date=created_at,
+                moderator=moderatorID,
+                reason=reason,
+            )
+            for case_id, sanction, reason, moderatorID, created_at in rows[:10]
+        ]
+        counts: dict[str, int] = {}
+        for row in rows:
+            counts[row[1]] = counts.get(row[1], 0) + 1
+        summary = " • ".join(
+            f"{lang['Moderation']['actions'].get(k, k)}: `{v}`"
+            for k, v in counts.items()
+        )
+
+        embed = disnake.Embed(
+            title=texts["title"].format(user=user.display_name),
+            description=summary + "\n\n" + "\n".join(lines),
+            color=disnake.Color.orange(),
+        )
+        embed.set_thumbnail(url=user.display_avatar.url)
+        embed.set_footer(text=texts["footer"].format(count=len(rows)))
+        await inter.response.send_message(embed=embed, ephemeral=True)
 
     @commands.slash_command(
         name="delwarn",
@@ -167,36 +150,31 @@ class Warn(commands.Cog):
         ),
     ) -> None:
         """Run /delwarn: remove a sanction from the history."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            if not Saver.query(
-                "SELECT id FROM sanctions WHERE id = %s AND guildID = %s",
-                (case, inter.guild.id),
-            ):
-                await inter.response.send_message(
-                    embed=mod_error(lang, "notFound", id=case), ephemeral=True
-                )
-                return
+        lang = get_language_file(inter.guild.preferred_locale)
+        if not Saver.query(
+            "SELECT id FROM sanctions WHERE id = %s AND guildID = %s",
+            (case, inter.guild.id),
+        ):
+            await inter.response.send_message(
+                embed=mod_error(lang, "notFound", id=case), ephemeral=True
+            )
+            return
 
-            Saver.execute(
-                "DELETE FROM sanctions WHERE id = %s AND guildID = %s",
-                (case, inter.guild.id),
-            )
-            embed = disnake.Embed(
-                title=lang["Moderation"]["delwarn"]["title"],
-                description=lang["Moderation"]["delwarn"][
-                    "description"
-                ].format(id=case),
-                color=disnake.Color.green(),
-            )
-            await inter.response.send_message(embed=embed, ephemeral=True)
-            Log.log(
-                f"DELWARN on {inter.guild.id} case {case} by {inter.author.id}"
-            )
-        except Exception as e:
-            Log.error("Failed to execute /delwarn")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+        Saver.execute(
+            "DELETE FROM sanctions WHERE id = %s AND guildID = %s",
+            (case, inter.guild.id),
+        )
+        embed = disnake.Embed(
+            title=lang["Moderation"]["delwarn"]["title"],
+            description=lang["Moderation"]["delwarn"]["description"].format(
+                id=case
+            ),
+            color=disnake.Color.green(),
+        )
+        await inter.response.send_message(embed=embed, ephemeral=True)
+        Log.log(
+            f"DELWARN on {inter.guild.id} case {case} by {inter.author.id}"
+        )
 
     @commands.slash_command(
         name="clearwarns",
@@ -210,34 +188,29 @@ class Warn(commands.Cog):
         user: disnake.User = option(description="Member to clear"),
     ) -> None:
         """Run /clearwarns: remove all the warns of a member."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            count = Saver.query(
-                "SELECT COUNT(*) FROM sanctions WHERE guildID = %s AND "
-                "userID = %s AND type = 'warn'",
-                (inter.guild.id, user.id),
-            )[0][0]
-            Saver.execute(
-                "DELETE FROM sanctions WHERE guildID = %s AND userID = %s "
-                "AND type = 'warn'",
-                (inter.guild.id, user.id),
-            )
-            embed = disnake.Embed(
-                title=lang["Moderation"]["clearwarns"]["title"],
-                description=lang["Moderation"]["clearwarns"][
-                    "description"
-                ].format(count=count, user=user.mention),
-                color=disnake.Color.green(),
-            )
-            await inter.response.send_message(embed=embed, ephemeral=True)
-            Log.log(
-                f"CLEARWARNS on {inter.guild.id} user {user.id} ({count}) by "
-                f"{inter.author.id}"
-            )
-        except Exception as e:
-            Log.error("Failed to execute /clearwarns")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+        lang = get_language_file(inter.guild.preferred_locale)
+        count = Saver.query(
+            "SELECT COUNT(*) FROM sanctions WHERE guildID = %s AND "
+            "userID = %s AND type = 'warn'",
+            (inter.guild.id, user.id),
+        )[0][0]
+        Saver.execute(
+            "DELETE FROM sanctions WHERE guildID = %s AND userID = %s "
+            "AND type = 'warn'",
+            (inter.guild.id, user.id),
+        )
+        embed = disnake.Embed(
+            title=lang["Moderation"]["clearwarns"]["title"],
+            description=lang["Moderation"]["clearwarns"]["description"].format(
+                count=count, user=user.mention
+            ),
+            color=disnake.Color.green(),
+        )
+        await inter.response.send_message(embed=embed, ephemeral=True)
+        Log.log(
+            f"CLEARWARNS on {inter.guild.id} user {user.id} ({count}) by "
+            f"{inter.author.id}"
+        )
 
 
 def setup(bot: commands.Bot) -> None:

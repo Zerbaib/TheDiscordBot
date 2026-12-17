@@ -7,7 +7,6 @@ import disnake
 from disnake.ext import commands
 
 from src.utils.casino import place_bet, set_balance
-from src.utils.error import error_embed as error
 from src.utils.hints import GuildInter, Lang
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
@@ -56,26 +55,22 @@ class Caster(commands.Cog):
         bet: int,
     ) -> None:
         """Run /caster: nothing goes anymore."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            texts = lang["Casino"]["casters"]
-            choice = choice.lower()
-            if choice not in CHOICES:
-                embed = disnake.Embed(
-                    title=texts["errors"]["title"],
-                    description=texts["errors"]["invalidChoice"],
-                    color=disnake.Color.red(),
-                )
-                embed.add_field(name="\u200b", value=", ".join(CHOICES))
-                await inter.send(embed=embed, ephemeral=True)
-                return
-            balance = await place_bet(inter, lang, "casters", bet)
-            if balance is None:
-                return
-            await self.spin(inter, lang, choice, (bet, balance))
-        except Exception as e:
-            Log.error(e)
-            await inter.send(embed=error(e))
+        lang = get_language_file(inter.guild.preferred_locale)
+        texts = lang["Casino"]["casters"]
+        choice = choice.lower()
+        if choice not in CHOICES:
+            embed = disnake.Embed(
+                title=texts["errors"]["title"],
+                description=texts["errors"]["invalidChoice"],
+                color=disnake.Color.red(),
+            )
+            embed.add_field(name="\u200b", value=", ".join(CHOICES))
+            await inter.send(embed=embed, ephemeral=True)
+            return
+        balance = await place_bet(inter, lang, "casters", bet)
+        if balance is None:
+            return
+        await self.spin(inter, lang, choice, (bet, balance))
 
     async def spin(
         self,

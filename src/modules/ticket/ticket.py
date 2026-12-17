@@ -6,7 +6,6 @@
 import disnake
 from disnake.ext import commands
 
-from src.utils.error import error_embed as error
 from src.utils.guildconfig import get_config, set_config
 from src.utils.hints import GuildInter, option
 from src.utils.lang import get_language_file
@@ -62,26 +61,21 @@ class TicketAdmin(commands.Cog):
         ),
     ) -> None:
         """Run /ticket setup: configure the tickets and send the panel."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            await inter.response.defer(ephemeral=True)
-            set_config(inter.guild.id, "ticket_category", category.id)
-            if support_role:
-                set_config(inter.guild.id, "support_role", support_role.id)
-            message = await send_panel(inter.guild, channel, lang)
-            await inter.edit_original_response(
-                content=lang["Ticket"]["setupDone"].format(
-                    category=category.name, link=message.jump_url
-                )
+        lang = get_language_file(inter.guild.preferred_locale)
+        await inter.response.defer(ephemeral=True)
+        set_config(inter.guild.id, "ticket_category", category.id)
+        if support_role:
+            set_config(inter.guild.id, "support_role", support_role.id)
+        message = await send_panel(inter.guild, channel, lang)
+        await inter.edit_original_response(
+            content=lang["Ticket"]["setupDone"].format(
+                category=category.name, link=message.jump_url
             )
-            Log.log(
-                f"TICKET on {inter.guild.id} setup: category {category.id}, "
-                f"panel {channel.id} by {inter.author.id}"
-            )
-        except Exception as e:
-            Log.error("Failed to execute /ticket setup")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+        )
+        Log.log(
+            f"TICKET on {inter.guild.id} setup: category {category.id}, "
+            f"panel {channel.id} by {inter.author.id}"
+        )
 
     @ticket.sub_command(
         name="panel", description="Send the ticket panel again"
@@ -95,28 +89,21 @@ class TicketAdmin(commands.Cog):
         ),
     ) -> None:
         """Run /ticket panel: send the ticket panel again."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            config = get_config(inter.guild.id)
-            channel = channel or inter.guild.get_channel(
-                config["ticket_panel_channel"] or 0
+        lang = get_language_file(inter.guild.preferred_locale)
+        config = get_config(inter.guild.id)
+        channel = channel or inter.guild.get_channel(
+            config["ticket_panel_channel"] or 0
+        )
+        if not channel or not config["ticket_category"]:
+            await inter.response.send_message(
+                embed=ticket_error(lang, "notConfigured"), ephemeral=True
             )
-            if not channel or not config["ticket_category"]:
-                await inter.response.send_message(
-                    embed=ticket_error(lang, "notConfigured"), ephemeral=True
-                )
-                return
-            await inter.response.defer(ephemeral=True)
-            message = await send_panel(inter.guild, channel, lang)
-            await inter.edit_original_response(
-                content=lang["Ticket"]["panelSent"].format(
-                    link=message.jump_url
-                )
-            )
-        except Exception as e:
-            Log.error("Failed to execute /ticket panel")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+            return
+        await inter.response.defer(ephemeral=True)
+        message = await send_panel(inter.guild, channel, lang)
+        await inter.edit_original_response(
+            content=lang["Ticket"]["panelSent"].format(link=message.jump_url)
+        )
 
     @ticket.sub_command_group(name="type")
     async def ticket_type(self, inter: GuildInter) -> None:
@@ -144,51 +131,44 @@ class TicketAdmin(commands.Cog):
         ),
     ) -> None:
         """Run /ticket_type add: add a type of ticket (a panel button)."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            texts = lang["Ticket"]["types"]
-            emoji = emoji.strip() if emoji else None
-            if emoji and not valid_emoji(emoji):
-                await inter.response.send_message(
-                    embed=ticket_error(lang, "invalidEmoji"), ephemeral=True
-                )
-                return
-            types = get_types(inter.guild.id)
-            if len(types) >= MAX_TYPES:
-                await inter.response.send_message(
-                    embed=ticket_error(lang, "tooManyTypes", max=MAX_TYPES),
-                    ephemeral=True,
-                )
-                return
-            if any(t[1].lower() == name.lower() for t in types):
-                await inter.response.send_message(
-                    embed=ticket_error(lang, "typeExists", name=name),
-                    ephemeral=True,
-                )
-                return
-            await inter.response.defer(ephemeral=True)
+        lang = get_language_file(inter.guild.preferred_locale)
+        texts = lang["Ticket"]["types"]
+        emoji = emoji.strip() if emoji else None
+        if emoji and not valid_emoji(emoji):
+            await inter.response.send_message(
+                embed=ticket_error(lang, "invalidEmoji"), ephemeral=True
+            )
+            return
+        types = get_types(inter.guild.id)
+        if len(types) >= MAX_TYPES:
+            await inter.response.send_message(
+                embed=ticket_error(lang, "tooManyTypes", max=MAX_TYPES),
+                ephemeral=True,
+            )
+            return
+        if any(t[1].lower() == name.lower() for t in types):
+            await inter.response.send_message(
+                embed=ticket_error(lang, "typeExists", name=name),
+                ephemeral=True,
+            )
+            return
+        await inter.response.defer(ephemeral=True)
 
-            type_id = Saver.execute(
-                "INSERT INTO ticket_types (guildID, name, emoji, "
-                "description) VALUES (%s, %s, %s, %s)",
-                (inter.guild.id, name, emoji, description),
-            )
-            if not await refresh_panel(inter.guild):
-                Saver.execute(
-                    "DELETE FROM ticket_types WHERE id = %s", (type_id,)
-                )
-                await refresh_panel(inter.guild)
-                await inter.edit_original_response(
-                    embed=ticket_error(lang, "invalidEmoji")
-                )
-                return
+        type_id = Saver.execute(
+            "INSERT INTO ticket_types (guildID, name, emoji, "
+            "description) VALUES (%s, %s, %s, %s)",
+            (inter.guild.id, name, emoji, description),
+        )
+        if not await refresh_panel(inter.guild):
+            Saver.execute("DELETE FROM ticket_types WHERE id = %s", (type_id,))
+            await refresh_panel(inter.guild)
             await inter.edit_original_response(
-                content=texts["added"].format(name=name)
+                embed=ticket_error(lang, "invalidEmoji")
             )
-        except Exception as e:
-            Log.error("Failed to execute /ticket type add")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+            return
+        await inter.edit_original_response(
+            content=texts["added"].format(name=name)
+        )
 
     @ticket_type.sub_command(
         name="remove", description="Remove a type of ticket"
@@ -199,30 +179,23 @@ class TicketAdmin(commands.Cog):
         name: str = option(description="Name of the type to remove"),
     ) -> None:
         """Run /ticket_type remove: remove a type of ticket."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            rows = Saver.query(
-                "SELECT id FROM ticket_types WHERE guildID = %s AND name = %s",
-                (inter.guild.id, name),
+        lang = get_language_file(inter.guild.preferred_locale)
+        rows = Saver.query(
+            "SELECT id FROM ticket_types WHERE guildID = %s AND name = %s",
+            (inter.guild.id, name),
+        )
+        if not rows:
+            await inter.response.send_message(
+                embed=ticket_error(lang, "typeNotFound", name=name),
+                ephemeral=True,
             )
-            if not rows:
-                await inter.response.send_message(
-                    embed=ticket_error(lang, "typeNotFound", name=name),
-                    ephemeral=True,
-                )
-                return
-            await inter.response.defer(ephemeral=True)
-            Saver.execute(
-                "DELETE FROM ticket_types WHERE id = %s", (rows[0][0],)
-            )
-            await refresh_panel(inter.guild)
-            await inter.edit_original_response(
-                content=lang["Ticket"]["types"]["removed"].format(name=name)
-            )
-        except Exception as e:
-            Log.error("Failed to execute /ticket type remove")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+            return
+        await inter.response.defer(ephemeral=True)
+        Saver.execute("DELETE FROM ticket_types WHERE id = %s", (rows[0][0],))
+        await refresh_panel(inter.guild)
+        await inter.edit_original_response(
+            content=lang["Ticket"]["types"]["removed"].format(name=name)
+        )
 
     # disnake types this decorator with unknown callables
     @type_remove.autocomplete("name")  # pyright: ignore[reportUnknownMemberType]
@@ -241,28 +214,23 @@ class TicketAdmin(commands.Cog):
     )
     async def type_list(self, inter: GuildInter) -> None:
         """Run /ticket_type list: show the types of ticket."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            texts = lang["Ticket"]["types"]
-            types = get_types(inter.guild.id)
-            lines = [
-                lang["Ticket"]["panel"]["line"].format(
-                    emoji=emoji or "🎫",
-                    name=name,
-                    description=f" — {description}" if description else "",
-                )
-                for _, name, emoji, description in types
-            ]
-            embed = disnake.Embed(
-                title=texts["title"].format(count=len(types)),
-                description="\n".join(lines) if lines else texts["empty"],
-                color=disnake.Color.blurple(),
+        lang = get_language_file(inter.guild.preferred_locale)
+        texts = lang["Ticket"]["types"]
+        types = get_types(inter.guild.id)
+        lines = [
+            lang["Ticket"]["panel"]["line"].format(
+                emoji=emoji or "🎫",
+                name=name,
+                description=f" — {description}" if description else "",
             )
-            await inter.response.send_message(embed=embed, ephemeral=True)
-        except Exception as e:
-            Log.error("Failed to execute /ticket type list")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+            for _, name, emoji, description in types
+        ]
+        embed = disnake.Embed(
+            title=texts["title"].format(count=len(types)),
+            description="\n".join(lines) if lines else texts["empty"],
+            color=disnake.Color.blurple(),
+        )
+        await inter.response.send_message(embed=embed, ephemeral=True)
 
 
 def setup(bot: commands.Bot) -> None:
