@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS temp_voice_channels (
+    channelID BIGINT UNSIGNED PRIMARY KEY,
+    guildID BIGINT UNSIGNED NOT NULL,
+    ownerID BIGINT UNSIGNED NOT NULL,
+    createdAt INT NOT NULL
+);
