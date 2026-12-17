@@ -1,6 +1,53 @@
-# Project settings on top of the global style config (one folder above the
-# user folder): ruff uses only the closest config, so it is extended here.
-extend = "../../ruff.toml"
+# Self-contained style config, so ruff gives the same result on any machine
+# and in CI. Every rule is on; the ignores below are the rules the code base
+# does not follow on purpose.
+target-version = "py313"
+line-length = 79
+
+[lint]
+# Preview rules are on for the linter only: the formatter keeps the
+# stable style.
+preview = true
+select = ["ALL"]
+ignore = [
+    # Formatter and docstring style conflicts
+    "missing-trailing-comma",  # trailing commas are left to the formatter
+    "incorrect-blank-line-before-class-docstring",  # conflicts with D211
+    "multiline-docstring-summary-on-first-line",  # conflicts with D212
+    "missing-blank-line-after-last-docstring-section",  # no blank line after the last docstring section
+    "missing-docstring-returns-section",  # "Returns" sections are optional
+    "undocumented-raised-exception",  # "Raises" sections are optional
+    "missing-copyright-notice",  # no copyright header in each file
+    "implicit-namespace-package",  # folders under src/ are namespace packages
+    # Patterns used by the cogs
+    "catch-exception-or-base-exception",  # commands catch every exception to reply with an error embed
+    "too-many-statements-in-try-clause",  # command bodies stay in one try block
+    "try-consider-else",  # same: no else block after try
+    "unused-self",  # cog listeners and commands are methods even without self
+    "unused-async",  # disnake requires async callbacks
+    "unnecessary-placeholder",  # explicit pass in empty listeners
+    "boolean-annotated-positional-parameter",  # boolean positional parameters are allowed
+    "boolean-positional-parameter-default",
+    "too-many-locals",  # many locals in image generation
+    # The bot runs SQL, subprocesses and prints on purpose
+    "suspicious-non-cryptographic-random-usage",  # random is fine for games and XP, not for security
+    "suspicious-subprocess-import",  # subprocess is used to start MariaDB and restart the bot
+    "subprocess-without-shell-equals-true",
+    "start-process-with-no-shell",
+    "start-process-with-partial-path",
+    "suspicious-sql-string-construction",  # table and column names come from code, values are parameters
+    "print",  # print is used by db_server.py and the startup checks
+    # Accepted as is
+    "blocking-path-call-in-async-function",
+    "call-datetime-now-without-tzinfo",
+    "if-expr-with-body-as-condition",
+    "unconventional-import-alias",
+    "implicit-string-concatenation-in-collection-literal",
+    "manual-list-comprehension",
+    "literal-membership",
+    "unused-suppression-comment",  # keeps noqa comments for editors with stricter configs
+    "noqa-comments",
+]
 
 [lint.isort]
 # The bot code is imported as src.* from the repository root

@@ -97,7 +97,7 @@ src/data/            Constants, database structure, version
 
 ## Development
 
-The code follows ruff (`ruff.toml`, which extends a stricter global config) and pyright in strict mode (`pyrightconfig.json`, the same checks as Pylance in VS Code):
+The code follows ruff (`ruff.toml`, self-contained so it gives the same result everywhere) and pyright in strict mode (`pyrightconfig.json`, the same checks as Pylance in VS Code). GitHub Actions runs the same checks on every push and pull request (`.github/workflows/checks.yml`):
 
 ```bash
 ruff check .
