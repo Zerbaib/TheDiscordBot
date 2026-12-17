@@ -7,23 +7,9 @@ from disnake.ext import commands
 from PIL import Image, ImageDraw, ImageFont
 
 from src.data.var import files
-from src.utils.guildconfig import text_channel
-from src.utils.hints import Row
+from src.utils.guildconfig import get_config, text_channel
 from src.utils.images import circle
 from src.utils.logger import Log
-from src.utils.saver import Saver
-
-
-def get_guild_config(guild_id: int) -> Row | None:
-    """Get the config row of a guild."""
-    try:
-        data = Saver.fetch("guilds", [f"guild_id = {guild_id}"])
-        if data:
-            return data[0]
-        return None
-    except Exception as e:
-        Log.error(e)
-        return None
 
 
 class Members(commands.Cog):
@@ -73,10 +59,8 @@ class Members(commands.Cog):
             f"{len(member.guild.members)} members on {member.guild.name} "
             f"(ID: {member.guild.id})"
         )
-        config = get_guild_config(member.guild.id)
-        join_channel = (
-            text_channel(member.guild, config[4]) if config else None
-        )
+        config = await get_config(member.guild.id)
+        join_channel = text_channel(member.guild, config["welcome_channel"])
         if not join_channel:
             return
         banner = await self.gen_banner(member)
@@ -102,10 +86,8 @@ class Members(commands.Cog):
             f"{len(member.guild.members)} members on {member.guild.name} "
             f"(ID: {member.guild.id})"
         )
-        config = get_guild_config(member.guild.id)
-        leave_channel = (
-            text_channel(member.guild, config[5]) if config else None
-        )
+        config = await get_config(member.guild.id)
+        leave_channel = text_channel(member.guild, config["leave_channel"])
         if not leave_channel:
             return
         embed = disnake.Embed(

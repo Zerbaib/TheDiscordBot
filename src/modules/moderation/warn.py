@@ -91,7 +91,7 @@ class Warn(commands.Cog):
         lang = get_language_file(inter.guild.preferred_locale)
         texts = lang["Moderation"]["warnings"]
         rows = (
-            Saver.query(
+            await Saver.query(
                 "SELECT id, type, reason, moderatorID, createdAt FROM "
                 "sanctions WHERE guildID = %s AND userID = %s ORDER BY "
                 "id DESC",
@@ -151,7 +151,7 @@ class Warn(commands.Cog):
     ) -> None:
         """Run /delwarn: remove a sanction from the history."""
         lang = get_language_file(inter.guild.preferred_locale)
-        if not Saver.query(
+        if not await Saver.query(
             "SELECT id FROM sanctions WHERE id = %s AND guildID = %s",
             (case, inter.guild.id),
         ):
@@ -160,7 +160,7 @@ class Warn(commands.Cog):
             )
             return
 
-        Saver.execute(
+        await Saver.execute(
             "DELETE FROM sanctions WHERE id = %s AND guildID = %s",
             (case, inter.guild.id),
         )
@@ -189,12 +189,14 @@ class Warn(commands.Cog):
     ) -> None:
         """Run /clearwarns: remove all the warns of a member."""
         lang = get_language_file(inter.guild.preferred_locale)
-        count = Saver.query(
-            "SELECT COUNT(*) FROM sanctions WHERE guildID = %s AND "
-            "userID = %s AND type = 'warn'",
-            (inter.guild.id, user.id),
+        count = (
+            await Saver.query(
+                "SELECT COUNT(*) FROM sanctions WHERE guildID = %s AND "
+                "userID = %s AND type = 'warn'",
+                (inter.guild.id, user.id),
+            )
         )[0][0]
-        Saver.execute(
+        await Saver.execute(
             "DELETE FROM sanctions WHERE guildID = %s AND userID = %s "
             "AND type = 'warn'",
             (inter.guild.id, user.id),

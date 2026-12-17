@@ -32,7 +32,7 @@ class EcoCheck(commands.Cog):
                     f"{self.data_table} GROUP BY userID, guildID HAVING "
                     "COUNT(*) > 1"
                 )
-                results = Saver.query(query)
+                results = await Saver.query(query)
                 if results:
                     for result in results:
                         user_id, guild_id, count = result
@@ -45,7 +45,7 @@ class EcoCheck(commands.Cog):
                             f"{user_id} AND guildID = {guild_id} LIMIT "
                             f"{count - 1}"
                         )
-                        Saver.query(query)
+                        await Saver.query(query)
                         Log.info(f"Deleted {count - 1} duplicate entries")
             except Exception as e:
                 Log.error(f"Error checking index: {e}")

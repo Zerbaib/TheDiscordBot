@@ -47,17 +47,19 @@ def giveaway_error(lang: Lang, key: str) -> disnake.Embed:
     )
 
 
-def count_entries(message_id: int) -> int:
+async def count_entries(message_id: int) -> int:
     """Count the entries of a giveaway."""
-    return Saver.query(
-        "SELECT COUNT(*) FROM giveaway_entries WHERE messageID = %s",
-        (message_id,),
+    return (
+        await Saver.query(
+            "SELECT COUNT(*) FROM giveaway_entries WHERE messageID = %s",
+            (message_id,),
+        )
     )[0][0]
 
 
-def get_giveaway(guild_id: int, message_id: int) -> Row | None:
+async def get_giveaway(guild_id: int, message_id: int) -> Row | None:
     """Get a giveaway of the guild by message id."""
-    rows = Saver.query(
+    rows = await Saver.query(
         f"SELECT {columns} FROM giveaways WHERE messageID = %s AND guildID = "
         "%s",
         (message_id, guild_id),
@@ -83,13 +85,13 @@ class Giveaway(commands.Cog):
         if not self.check_giveaways.is_running():
             self.check_giveaways.start()
 
-    def draw(
+    async def draw(
         self, guild: disnake.Guild, message_id: int, count: int
     ) -> list[int]:
         """Pick random winners among the entries still in the guild."""
         entries = [
             row[0]
-            for row in Saver.query(
+            for row in await Saver.query(
                 "SELECT userID FROM giveaway_entries WHERE messageID = %s",
                 (message_id,),
             )
@@ -110,7 +112,7 @@ class Giveaway(commands.Cog):
             end_time,
             _,
         ) = giveaway
-        Saver.execute(
+        await Saver.execute(
             "UPDATE giveaways SET ended = 1 WHERE messageID = %s",
             (message_id,),
         )
@@ -120,7 +122,7 @@ class Giveaway(commands.Cog):
             return
         lang = get_language_file(guild.preferred_locale)
         texts = lang["Giveaway"]
-        winner_ids = self.draw(guild, message_id, winners)
+        winner_ids = await self.draw(guild, message_id, winners)
         mentions = ", ".join(f"<@{user_id}>" for user_id in winner_ids)
 
         embed = disnake.Embed(
@@ -139,7 +141,9 @@ class Giveaway(commands.Cog):
             await message.edit(
                 embed=embed,
                 components=[
-                    join_button(lang, count_entries(message_id), disabled=True)
+                    join_button(
+                        lang, await count_entries(message_id), disabled=True
+                    )
                 ],
             )
         except disnake.NotFound:
@@ -162,7 +166,7 @@ class Giveaway(commands.Cog):
         """End the giveaways whose time is over."""
         try:
             rows = (
-                Saver.query(
+                await Saver.query(
                     f"SELECT {columns} FROM giveaways WHERE ended = 0 AND "
                     "endTime <= %s",
                     (int(time.time()),),
@@ -235,7 +239,7 @@ class Giveaway(commands.Cog):
         message = await channel.send(
             embed=embed, components=[join_button(lang, 0)]
         )
-        Saver.execute(
+        await Saver.execute(
             "INSERT INTO giveaways (messageID, guildID, channelID, "
             "hostID, prize, winners, endTime) VALUES (%s, %s, %s, %s, "
             "%s, %s, %s)",
@@ -269,7 +273,7 @@ class Giveaway(commands.Cog):
     ) -> None:
         """Run /giveaway end: end a giveaway now."""
         lang = get_language_file(inter.guild.preferred_locale)
-        giveaway = get_giveaway(inter.guild.id, message_id)
+        giveaway = await get_giveaway(inter.guild.id, message_id)
         if not giveaway:
             await inter.response.send_message(
                 embed=giveaway_error(lang, "notFound"), ephemeral=True
@@ -304,7 +308,7 @@ class Giveaway(commands.Cog):
     ) -> None:
         """Run /giveaway reroll: draw new winners for an ended giveaway."""
         lang = get_language_file(inter.guild.preferred_locale)
-        giveaway = get_giveaway(inter.guild.id, message_id)
+        giveaway = await get_giveaway(inter.guild.id, message_id)
         if not giveaway:
             await inter.response.send_message(
                 embed=giveaway_error(lang, "notFound"), ephemeral=True
@@ -315,7 +319,7 @@ class Giveaway(commands.Cog):
                 embed=giveaway_error(lang, "notEnded"), ephemeral=True
             )
             return
-        winner_ids = self.draw(inter.guild, message_id, winners)
+        winner_ids = await self.draw(inter.guild, message_id, winners)
         if not winner_ids:
             await inter.response.send_message(
                 embed=giveaway_error(lang, "noEntries"), ephemeral=True
@@ -341,7 +345,7 @@ class Giveaway(commands.Cog):
         try:
             lang = get_language_file(inter.guild.preferred_locale)
             texts = lang["Giveaway"]
-            rows = Saver.query(
+            rows = await Saver.query(
                 "SELECT ended FROM giveaways WHERE messageID = %s",
                 (inter.message.id,),
             )
@@ -352,19 +356,19 @@ class Giveaway(commands.Cog):
                 return
 
             params = (inter.message.id, inter.author.id)
-            if Saver.query(
+            if await Saver.query(
                 "SELECT 1 FROM giveaway_entries WHERE messageID = %s AND "
                 "userID = %s",
                 params,
             ):
-                Saver.execute(
+                await Saver.execute(
                     "DELETE FROM giveaway_entries WHERE messageID = %s AND "
                     "userID = %s",
                     params,
                 )
                 answer = texts["left"]
             else:
-                Saver.execute(
+                await Saver.execute(
                     "INSERT IGNORE INTO giveaway_entries (messageID, userID) "
                     "VALUES (%s, %s)",
                     params,
@@ -372,7 +376,9 @@ class Giveaway(commands.Cog):
                 answer = texts["joined"]
 
             await inter.response.edit_message(
-                components=[join_button(lang, count_entries(inter.message.id))]
+                components=[
+                    join_button(lang, await count_entries(inter.message.id))
+                ]
             )
             await inter.followup.send(answer, ephemeral=True)
         except Exception as e:

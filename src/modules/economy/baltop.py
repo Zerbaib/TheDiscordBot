@@ -31,7 +31,7 @@ class Baltop(commands.Cog):
         lang = get_language_file(ctx.guild.preferred_locale)
 
         guild_id = ctx.guild.id
-        top_users = Saver.query(
+        top_users = await Saver.query(
             "SELECT userID, coins FROM economy WHERE guildID = "
             f"{guild_id} ORDER BY coins DESC LIMIT 10"
         )

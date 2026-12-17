@@ -400,7 +400,7 @@ class ServerLogs(commands.Cog):
         try:
             # No log channel (or the log channel itself was deleted):
             # skip the audit log request
-            if get_log_channel(channel.guild) is None:
+            if await get_log_channel(channel.guild) is None:
                 return
             embed, fields = self.make_embed(
                 channel.guild,

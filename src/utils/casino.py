@@ -13,9 +13,9 @@ def account(inter: GuildInter) -> list[str]:
     return [f"userID = {inter.author.id}", f"guildID = {inter.guild.id}"]
 
 
-def set_balance(inter: GuildInter, coins: int) -> None:
+async def set_balance(inter: GuildInter, coins: int) -> None:
     """Save the new balance of the author."""
-    Saver.update(TABLE, account(inter), {"coins": coins})
+    await Saver.update(TABLE, account(inter), {"coins": coins})
 
 
 async def place_bet(
@@ -36,7 +36,7 @@ async def place_bet(
         int: the balance before the bet, None if the game must stop
     """
     texts = lang["Casino"]
-    rows = Saver.fetch(TABLE, account(inter), "coins")
+    rows = await Saver.fetch(TABLE, account(inter), "coins")
     if bet < 1 or (rows and rows[0][0] < bet):
         key = "invalidAmount" if bet < 1 else "noCoins"
         await inter.send(
@@ -48,7 +48,7 @@ async def place_bet(
         )
         return None
     if not rows:
-        Saver.save(
+        await Saver.save(
             TABLE,
             {
                 "guildID": inter.guild.id,

@@ -7,12 +7,14 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 import disnake
+import mysql.connector
 
+from src.utils.cache import TableCache
 from src.utils.guildconfig import set_config, text_channel
 from src.utils.hints import Lang, Row
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
-from src.utils.saver import Saver
+from src.utils.saver import Saver, run_async
 
 # Fixed custom_ids: the buttons keep working after a restart
 OPEN_PREFIX = "ticket:open:"
@@ -24,6 +26,8 @@ CUSTOM_EMOJI = re.compile(r"^<a?:\w{2,32}:\d{15,25}>$")
 # Longest unicode emoji accepted (flags and families use several code points)
 MAX_EMOJI_LENGTH = 8
 DATE_FORMAT = "%Y-%m-%d %H:%M"
+
+_types_cache: TableCache[int, list[Row]] = TableCache("ticket_types")
 
 
 @dataclass
@@ -79,21 +83,28 @@ def valid_emoji(emoji: str) -> bool:
     )
 
 
-def get_types(guild_id: int) -> list[Row]:
-    """Get the ticket types of a guild."""
-    return (
-        Saver.query(
+async def get_types(guild_id: int) -> list[Row]:
+    """Get the ticket types of a guild (cached until a type changes)."""
+
+    async def load() -> list[Row]:
+        rows, _ = await run_async(
             "SELECT id, name, emoji, description FROM ticket_types WHERE "
             "guildID = %s ORDER BY id",
             (guild_id,),
         )
-        or []
-    )
+        return rows
+
+    try:
+        return list(await _types_cache.get(guild_id, load))
+    except mysql.connector.Error as e:
+        Log.error("Failed to read the ticket types")
+        Log.error(e)
+        return []
 
 
-def get_open_ticket(channel_id: int) -> Row | None:
+async def get_open_ticket(channel_id: int) -> Row | None:
     """Get the open ticket of a channel."""
-    rows = Saver.query(
+    rows = await Saver.query(
         "SELECT id, guildID, number, channelID, ownerID, typeName, createdAt "
         "FROM tickets WHERE channelID = %s AND open = 1",
         (channel_id,),
@@ -101,12 +112,12 @@ def get_open_ticket(channel_id: int) -> Row | None:
     return rows[0] if rows else None
 
 
-def build_panel(
+async def build_panel(
     guild: disnake.Guild, lang: Lang
 ) -> tuple[disnake.Embed, list[disnake.ui.Button[None]]]:
     """Build the embed and the buttons (one per type) of the ticket panel."""
     texts = lang["Ticket"]["panel"]
-    types = get_types(guild.id)
+    types = await get_types(guild.id)
     embed = disnake.Embed(title=texts["title"], color=disnake.Color.blurple())
     if types:
         lines = [
@@ -207,7 +218,7 @@ async def refresh_panel(guild: disnake.Guild) -> bool:
     Returns:
         bool: False if the panel could not be edited (invalid emoji)
     """
-    rows = Saver.query(
+    rows = await Saver.query(
         "SELECT ticket_panel_channel, ticket_panel_message FROM guilds WHERE "
         "guild_id = %s",
         (guild.id,),
@@ -219,7 +230,7 @@ async def refresh_panel(guild: disnake.Guild) -> bool:
         return True
     try:
         message = channel.get_partial_message(rows[0][1])
-        embed, buttons = build_panel(
+        embed, buttons = await build_panel(
             guild, get_language_file(guild.preferred_locale)
         )
         await message.edit(embed=embed, components=buttons)
@@ -236,7 +247,7 @@ async def send_panel(
     guild: disnake.Guild, channel: disnake.TextChannel, lang: Lang
 ) -> disnake.Message:
     """Send a new panel (and delete the previous one)."""
-    rows = Saver.query(
+    rows = await Saver.query(
         "SELECT ticket_panel_channel, ticket_panel_message FROM guilds WHERE "
         "guild_id = %s",
         (guild.id,),
@@ -246,10 +257,10 @@ async def send_panel(
         if old_channel:
             with contextlib.suppress(disnake.HTTPException):
                 await old_channel.get_partial_message(rows[0][1]).delete()
-    embed, buttons = build_panel(guild, lang)
+    embed, buttons = await build_panel(guild, lang)
     message = await channel.send(embed=embed, components=buttons)
-    set_config(guild.id, "ticket_panel_channel", channel.id)
-    Saver.execute(
+    await set_config(guild.id, "ticket_panel_channel", channel.id)
+    await Saver.execute(
         "UPDATE guilds SET ticket_panel_message = %s WHERE guild_id = %s",
         (message.id, guild.id),
     )
