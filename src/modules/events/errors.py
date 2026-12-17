@@ -1,16 +1,16 @@
 """Global error handler of the slash commands.
 
 The commands do not catch their own exceptions: every error ends up here,
-is logged with its traceback and answered with the error embed.
+is logged with its traceback and an error code, and the user gets the
+generic error embed with that code.
 """
-
-import traceback
 
 import disnake
 from disnake.ext import commands
 
-from src.utils.error import error_embed
+from src.utils.error import error_embed, refused_embed, report_error
 from src.utils.hints import Inter
+from src.utils.lang import get_language_file
 from src.utils.logger import Log
 
 SUB_COMMANDS = (
@@ -47,23 +47,23 @@ class Errors(commands.Cog):
     ) -> None:
         """Log the error of a slash command and tell the user."""
         name = command_path(inter)
+        lang = get_language_file(inter.locale)
         if isinstance(error, commands.CheckFailure):
             # Expected refusal (owner only, missing permission...): no
             # traceback, the reason is enough
             Log.warn(f"{name} refused for {inter.author.id}: {error}")
-            shown: Exception = error
+            embed = refused_embed(lang)
         else:
-            shown = (
+            original = (
                 error.original
                 if isinstance(error, commands.CommandInvokeError)
                 else error
             )
-            Log.error(f"Failed to execute {name}")
-            Log.error("".join(traceback.format_exception(shown)).rstrip())
+            embed = error_embed(lang, report_error(name, original))
         try:
             # send answers the interaction, or follows up if it was already
             # answered or deferred
-            await inter.send(embed=error_embed(shown), ephemeral=True)
+            await inter.send(embed=embed, ephemeral=True)
         except disnake.HTTPException as e:
             Log.error(f"Failed to send the error of {name}")
             Log.error(e)
