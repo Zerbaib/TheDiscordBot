@@ -187,12 +187,19 @@
             "added": "Added",
             "removed": "Removed",
             "by": "By",
-            "kickedBy": "Kicked by",
             "newAccount": "New account (less than 7 days old)",
             "none": "*None*"
         },
         "moderation": {
             "title": "🔨 {action} | Case #{id}"
+        },
+        "delwarn": {
+            "title": "🗑️ Case Removed | Case #{id}",
+            "description": "{action} of {user} removed from the history by {moderator}"
+        },
+        "clearwarns": {
+            "title": "🧹 Warns Cleared",
+            "description": "`{count}` warn(s) of {user} cleared by {moderator}"
         },
         "purge": {
             "title": "🧹 Purge",
