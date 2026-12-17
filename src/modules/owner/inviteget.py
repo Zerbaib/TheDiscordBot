@@ -3,7 +3,6 @@
 import disnake
 from disnake.ext import commands
 
-from src.utils.error import error_embed as error
 from src.utils.hints import Inter
 from src.utils.logger import Log
 
@@ -29,12 +28,12 @@ class InviteGet(commands.Cog):
     async def inviteget(self, ctx: Inter, server_id: str) -> None:
         """Run /inviteget: get an invite link of a server of the bot."""
         if not server_id.isdigit():
-            await ctx.send(embed=error("Invalid server ID"))
+            await ctx.send("Invalid server ID", ephemeral=True)
             return
         guild_id = int(server_id)
         get_server = self.bot.get_guild(guild_id)
         if not get_server:
-            await ctx.send(embed=error("Server not found"))
+            await ctx.send("Server not found", ephemeral=True)
             return
         invite = await get_server.text_channels[0].create_invite(
             max_age=0, max_uses=0, unique=False

@@ -477,5 +477,12 @@
             "Want to hear a joke about paper? Never mind, it’s tearable.",
             "I only know 25 letters of the alphabet. I don’t know y."
         ]
+    },
+    "Error": {
+        "title": "Something went wrong",
+        "description": "The command failed and the error has been logged.\nError code: `{code}`",
+        "reportName": "Report the problem",
+        "reportValue": "[Open an issue on GitHub]({link}) with the error code and what you were doing.",
+        "refused": "You are not allowed to use this command."
     }
 }
