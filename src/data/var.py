@@ -90,17 +90,24 @@ def load_owner_id() -> int | None:
     return int(owner_id) if owner_id and owner_id.isdigit() else None
 
 
+def current_branch() -> str:
+    """Read the git branch of the bot, "main" without git (Docker image)."""
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "main"
+
+
 class Git:
     """Links to the GitHub repository of the bot."""
 
     link = "https://github.com"
     RAW_LINK = "https://raw.githubusercontent.com"
-    branch = (
-        "/"
-        + subprocess.check_output(
-            ["git", "rev-parse", "--abbrev-ref", "HEAD"], text=True
-        ).strip()
-    )
+    branch = "/" + current_branch()
     repos = "/Zerbaib/TheDiscordBot"
 
 
