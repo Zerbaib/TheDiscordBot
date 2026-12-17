@@ -8,6 +8,7 @@ generic error embed with that code.
 import disnake
 from disnake.ext import commands
 
+from src.modules.events.health import interaction_age
 from src.utils.error import error_embed, refused_embed, report_error
 from src.utils.hints import Inter
 from src.utils.lang import get_language_file
@@ -47,6 +48,20 @@ class Errors(commands.Cog):
     ) -> None:
         """Log the error of a slash command and tell the user."""
         name = command_path(inter)
+        original = (
+            error.original
+            if isinstance(error, commands.CommandInvokeError)
+            else error
+        )
+        if isinstance(original, disnake.InteractionTimedOut):
+            # Discord already dropped the interaction: nothing can be sent
+            # and the traceback says nothing, the timing does
+            Log.warn(
+                f"{name} answered too late: interaction "
+                f"{interaction_age(inter):.1f}s old, gateway latency "
+                f"{self.bot.latency * 1000:.0f} ms"
+            )
+            return
         lang = get_language_file(inter.locale)
         if isinstance(error, commands.CheckFailure):
             # Expected refusal (owner only, missing permission...): no
@@ -54,11 +69,6 @@ class Errors(commands.Cog):
             Log.warn(f"{name} refused for {inter.author.id}: {error}")
             embed = refused_embed(lang)
         else:
-            original = (
-                error.original
-                if isinstance(error, commands.CommandInvokeError)
-                else error
-            )
             embed = error_embed(lang, report_error(name, original))
         try:
             # send answers the interaction, or follows up if it was already
