@@ -319,7 +319,7 @@
             },
             "community": {
                 "name": "Communauté",
-                "description": "Giveaways et sondages."
+                "description": "Giveaways, sondages et suggestions."
             },
             "moderation": {
                 "name": "Modération",
@@ -372,7 +372,8 @@
             "voice_table_channel": "Salon vocal de création",
             "ticket_category": "Catégorie des tickets",
             "ticket_panel_channel": "Salon du panneau de tickets",
-            "support_role": "Rôle support"
+            "support_role": "Rôle support",
+            "suggestion_channel": "Salon des suggestions"
         }
     },
     "Ticket": {
@@ -484,5 +485,36 @@
         "reportName": "Signaler le problème",
         "reportValue": "[Ouvrez une issue sur GitHub]({link}) avec le code d'erreur et ce que vous faisiez.",
         "refused": "Vous n'avez pas la permission d'utiliser cette commande."
+    },
+    "Suggestion": {
+        "embed": {
+            "title": "💡 Suggestion n°{number}",
+            "author": "Auteur",
+            "status": "Statut",
+            "response": "Réponse de l'équipe",
+            "responseValue": "{reviewer} : {reason}",
+            "footer": "Votez avec les boutons ci-dessous"
+        },
+        "status": {
+            "open": "🗳️ Ouverte au vote",
+            "considered": "🤔 En cours d'étude",
+            "accepted": "✅ Acceptée",
+            "denied": "❌ Refusée"
+        },
+        "thread": "Suggestion n°{number} :",
+        "posted": "💡 Votre suggestion n°{number} a été publiée : {link}",
+        "for": "👍 Vous avez voté pour cette suggestion. Cliquez à nouveau pour retirer votre vote.",
+        "against": "👎 Vous avez voté contre cette suggestion. Cliquez à nouveau pour retirer votre vote.",
+        "removed": "Votre vote a été retiré.",
+        "closed": "Le vote de cette suggestion est fermé.",
+        "reviewed": "✅ La suggestion n°{number} est maintenant : {status}",
+        "dm": "💡 Votre suggestion n°{number} sur **{guild}** est maintenant : {status}\n> {reason}",
+        "noReason": "Aucune raison donnée",
+        "errors": {
+            "title": "⚠️ Erreur ⚠️",
+            "noChannel": "Aucun salon de suggestions n'est défini sur ce serveur. Un administrateur peut en définir un avec `/set suggestions`.",
+            "notFound": "Aucune suggestion trouvée avec ce numéro sur ce serveur.",
+            "notSaved": "La suggestion n'a pas pu être enregistrée, veuillez réessayer."
+        }
     }
 }
