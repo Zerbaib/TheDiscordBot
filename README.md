@@ -94,7 +94,7 @@ Notes:
 - The data lives in the `db-data` volume and the log files in `bot-logs`. `docker compose down -v` deletes both.
 - `config/` is mounted in the container: edit `config.json` on the host, then `docker compose restart bot`. The container runs as the user with UID 1000. If your UID is different (`id -u`), run `sudo chown -R 1000 config` so the bot can write `emojis.json`.
 - The bot exits with code 1 on an error and 0 on `/stop`. Docker restarts it after an error or a reboot, but not after `/stop`. `docker compose stop bot` also stops it.
-- The live log server is published on port 9999 of the host (`LOG_PORT` in `.env` to change it). It only accepts clients once `logPassword` is set in `config.json`, see [Live logs](#live-logs). Without it, `docker compose logs -f bot` shows the same lines.
+- The live log server is published on port 9999 of the host (`LOG_PORT` in `.env` to change it). See [Live logs](#live-logs). `docker compose logs -f bot` shows the same lines.
 - MariaDB is not published on the host. To open a SQL shell: `docker compose exec db mariadb -u bot -p thediscordbot`.
 
 ## Configuration
@@ -112,8 +112,8 @@ Notes:
     "dbPort": "Port of the MariaDB server (3306)",
     "dbName": "Database name",
     "logLevel": "all, info, warn, error, sql or - (no console logs)",
-    "logPort": "Port of the live log server (optional, 9999)",
-    "logPassword": "Password of the live log server (optional, - for this machine only)"
+    "logHost": "Address of the live log server (optional, 0.0.0.0, 127.0.0.1 for this machine only)",
+    "logPort": "Port of the live log server (optional, 9999)"
 }
 ```
 
@@ -123,12 +123,9 @@ Each server is then set up from Discord with `/set`: welcome and leave channels,
 
 ## Live logs
 
-While the bot runs, it sends every log line to the TCP clients connected on port `logPort` (9999 by default).
+While the bot runs, it listens on `logHost:logPort` (`0.0.0.0:9999` by default, every interface). A TCP client that connects receives every line already written by this run, then the new lines. The log viewer uses it to follow the bot from another machine.
 
-- Without `logPassword` (or with `"-"`), the server listens on `127.0.0.1` only: any program of this machine can read the logs, nobody else.
-- With a `logPassword`, it listens on every interface (`0.0.0.0`) so the logs can be followed from another machine. The client first sends `AUTH <password>` on one line. It then receives `OK`, every line already written by this run, then the new lines. A wrong password gets `DENIED` and the connection is closed.
-
-The logs contain SQL queries and errors, and the password and the lines travel in clear text: use a long password, and open the port on a local network or a VPN only, not on the internet.
+There is no password and the logs contain SQL queries and errors: keep the port on a local network or a VPN, never open it on the internet. Set `"logHost": "127.0.0.1"` to keep the logs on this machine only.
 
 A minimal client:
 
@@ -136,7 +133,6 @@ A minimal client:
 import socket
 
 with socket.create_connection(("192.168.1.20", 9999)) as client:
-    client.sendall(b"AUTH my-log-password\n")
     while data := client.recv(4096):
         print(data.decode("utf-8"), end="")
 ```

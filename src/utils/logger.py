@@ -1,23 +1,18 @@
 """Console, file and network logs.
 
-Live log server: a TCP client connects to the bot, sends one line
-"AUTH <password>" and receives "OK", the lines already written by this
-run, then every new line as UTF-8 text. A wrong password gets "DENIED".
-
-Without "logPassword" in config.json the server only listens on
-127.0.0.1 and accepts every client of this machine, without the AUTH
-line. With a password it listens on every interface (0.0.0.0) so the
-log viewer can follow the bot from another machine.
+Live log server: a TCP client connects to the bot and receives the lines
+already written by this run, then every new line, as UTF-8 text. It
+listens on logHost:logPort of config.json (0.0.0.0:9999 by default, so
+the log viewer can follow the bot from another machine; "127.0.0.1"
+keeps it on this machine).
 """
 
 import contextlib
-import hmac
 import io
 import queue
 import socket
 import sys
 import threading
-import time
 from datetime import datetime
 from pathlib import Path
 
@@ -33,12 +28,8 @@ LEVELS = {
     "error": {cat[0]},
     "sql": {cat[4]},
 }
-LOCAL_HOST = "127.0.0.1"
-REMOTE_HOST = "0.0.0.0"  # noqa: S104 - only with a password
+DEFAULT_HOST = "0.0.0.0"  # noqa: S104 - every interface, on purpose
 DEFAULT_PORT = 9999
-DISABLED = "-"  # value of logPassword in the config template
-AUTH_TIMEOUT = 10  # seconds to send the AUTH line
-AUTH_FAIL_DELAY = 2  # slows down password guessing
 MAX_PENDING = 5000  # lines waiting for a slow client before it is dropped
 
 
@@ -66,47 +57,16 @@ clients: dict[socket.socket, "queue.Queue[bytes | None]"] = {}
 lock = threading.RLock()
 
 
-def log_password() -> str | None:
-    """Password of the live log server, None when not set."""
-    password = load_config("logPassword")
-    return password if password and password != DISABLED else None
+def log_host() -> str:
+    """Address of the live log server (logHost, 0.0.0.0 by default)."""
+    host = load_config("logHost")
+    return host if host and host != "-" else DEFAULT_HOST
 
 
 def log_port() -> int:
     """Port of the live log server (logPort, 9999 by default)."""
     port = load_config("logPort")
     return int(port) if port and port.isdigit() else DEFAULT_PORT
-
-
-def read_line(client_socket: socket.socket) -> str:
-    """Read the first line sent by a client (at most 1 KB)."""
-    data = b""
-    while b"\n" not in data and len(data) < 1024:  # noqa: PLR2004
-        chunk = client_socket.recv(1024)
-        if not chunk:
-            break
-        data += chunk
-    return data.split(b"\n", 1)[0].decode("utf-8", "replace").strip()
-
-
-def authenticate(client_socket: socket.socket, password: str) -> bool:
-    """Check the AUTH line of a remote client."""
-    client_socket.settimeout(AUTH_TIMEOUT)
-    try:
-        line = read_line(client_socket)
-    except OSError:
-        return False
-    finally:
-        client_socket.settimeout(None)
-    given = line.removeprefix("AUTH ").encode()
-    if line.startswith("AUTH ") and hmac.compare_digest(
-        given, password.encode()
-    ):
-        return True
-    time.sleep(AUTH_FAIL_DELAY)
-    with contextlib.suppress(OSError):
-        client_socket.sendall(b"DENIED\n")
-    return False
 
 
 def sender(
@@ -132,74 +92,55 @@ def drop(client_socket: socket.socket) -> None:
     client_socket.close()
 
 
-def register(client_socket: socket.socket, history: bool) -> None:
-    """Queue OK and the history of this run, then follow the new lines."""
+def register(client_socket: socket.socket) -> None:
+    """Queue the history of this run, then follow the new lines."""
     pending: queue.Queue[bytes | None] = queue.Queue()
     with lock:
-        if history:
-            pending.put(b"OK\n")
-            path = Path(var.Run.log_file)
-            if path.exists():
-                pending.put(path.read_bytes())
+        path = Path(var.Run.log_file)
+        if path.exists():
+            pending.put(path.read_bytes())
         clients[client_socket] = pending
     threading.Thread(
         target=sender, args=(client_socket, pending), daemon=True
     ).start()
 
 
-def client_handler(client_socket: socket.socket, password: str | None) -> None:
-    """Check a client, then keep it until it disconnects."""
-    if password is not None and not authenticate(client_socket, password):
-        client_socket.close()
-        return
-    register(client_socket, history=password is not None)
+def client_handler(client_socket: socket.socket) -> None:
+    """Keep a log client until it disconnects."""
+    register(client_socket)
     try:
-        while True:
-            message = client_socket.recv(1024)
-            if not message:
-                break
-            # local clients may still send AUTH: answer like a server
-            # with a password (the lines are already streaming)
-            if password is None and message.startswith(b"AUTH "):
-                with lock:
-                    pending = clients.get(client_socket)
-                    if pending is not None:
-                        pending.put(b"OK\n")
+        while client_socket.recv(1024):
+            pass
     except OSError:
         pass
     drop(client_socket)
 
 
-def accept_clients(server: socket.socket, password: str | None) -> None:
+def accept_clients(server: socket.socket) -> None:
     """Accept the clients of the log server, forever."""
     while True:
         client_socket, _ = server.accept()
         threading.Thread(
-            target=client_handler,
-            args=(client_socket, password),
-            daemon=True,
+            target=client_handler, args=(client_socket,), daemon=True
         ).start()
 
 
 def start_server() -> None:
     """Start the live log server in the background."""
-    password = log_password()
-    host = REMOTE_HOST if password else LOCAL_HOST
-    port = log_port()
+    host, port = log_host(), log_port()
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     try:
         server.bind((host, port))
     except OSError as e:
         server.close()
-        Log.warn(f"Live log server not started on port {port}: {e}")
+        Log.warn(f"Live log server not started on {host}:{port}: {e}")
         return
     server.listen(5)
     threading.Thread(
-        target=accept_clients, args=(server, password), daemon=True
+        target=accept_clients, args=(server,), daemon=True
     ).start()
-    mode = "password required" if password else "this machine only"
-    Log.info(f"Live log server on {host}:{port} ({mode})")
+    Log.info(f"Live log server on {host}:{port}")
 
 
 def write(category: str, message: object) -> None:

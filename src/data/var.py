@@ -65,7 +65,7 @@ CONFIG_KEYS = (
     "ownerId",
     "logLevel",
     "logPort",
-    "logPassword",
+    "logHost",
 )
 
 
@@ -200,5 +200,5 @@ data = {
     "dbName": "your_db_name",
     "logLevel": "-",
     "logPort": "9999",
-    "logPassword": "-",
+    "logHost": "0.0.0.0",  # noqa: S104 - live logs from the network
 }

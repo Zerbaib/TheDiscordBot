@@ -9,9 +9,9 @@ from src.data.var import EMOJIS_ID, Color, data, files, folders
 from src.utils.logger import Log
 
 # Keys whose default value is a valid setting (logLevel "-" disables logs,
-# logPassword "-" keeps the live log server on this machine). They may also
-# be missing: older config files do not have them
-optional_keys = ["logLevel", "logPort", "logPassword"]
+# logHost/logPort: address of the live log server). They may also be
+# missing: older config files do not have them
+optional_keys = ["logLevel", "logHost", "logPort"]
 
 
 def config_exit(lines: list[str]) -> None:
@@ -96,7 +96,6 @@ class Creator:
                 "  - token, prefix, ownerId",
                 "  - dbUser, dbPass, dbHost, dbPort, dbName",
                 "  - logLevel (all, info, warn, error, sql or - for none)",
-                "  - logPassword (optional: live logs from another machine)",
                 "Then restart the bot.",
             ]
         )
