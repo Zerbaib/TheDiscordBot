@@ -1,12 +1,11 @@
 """The /botinfo command."""
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 import disnake
 from disnake.ext import commands
 
-from src.data.var import files
+from src.data.var import Version
 from src.utils.hints import Inter
 from src.utils.logger import Log
 
@@ -38,7 +37,7 @@ class BotInfo(commands.Cog):
 
         owner_id = bot.owner_id or (await bot.application_info()).owner.id
         owner = bot.get_user(owner_id) or await bot.fetch_user(owner_id)
-        version = Path(files["version"]).read_text(encoding="utf-8").strip()
+        version = Version.get_local()
 
         embed.set_thumbnail(url=bot.user.display_avatar.url)
         embed.add_field(
