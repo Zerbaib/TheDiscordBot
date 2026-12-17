@@ -86,7 +86,7 @@ class Creator:
         except OSError as e:
             Log.error("Failed to create config file")
             Log.error(e)
-            sys.exit()
+            sys.exit(1)
         config_exit(
             [
                 "First launch: config file created.",
