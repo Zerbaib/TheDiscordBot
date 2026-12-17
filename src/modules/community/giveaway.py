@@ -3,6 +3,7 @@
 # B008: disnake reads the slash options from commands.Param defaults
 # ruff: noqa: B008
 
+import asyncio
 import random
 import time
 
@@ -73,6 +74,8 @@ class Giveaway(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         """Store the bot instance."""
         self.bot = bot
+        # The loop and /giveaway end can end the same giveaway at once
+        self.end_lock = asyncio.Lock()
 
     def cog_unload(self) -> None:
         """Stop the giveaway loop."""
@@ -100,8 +103,28 @@ class Giveaway(commands.Cog):
         entries = [user_id for user_id in entries if guild.get_member(user_id)]
         return random.sample(entries, min(count, len(entries)))
 
-    async def end_giveaway(self, giveaway: Row) -> None:
-        """Draw the winners and close the giveaway."""
+    async def end_giveaway(self, giveaway: Row) -> bool:
+        """Close the giveaway once, unless it is already ended.
+
+        Returns:
+            bool: True if this call ended it
+        """
+        async with self.end_lock:
+            rows = await Saver.query(
+                "SELECT ended FROM giveaways WHERE messageID = %s",
+                (giveaway[0],),
+            )
+            if not rows or rows[0][0]:
+                return False
+            await Saver.execute(
+                "UPDATE giveaways SET ended = 1 WHERE messageID = %s",
+                (giveaway[0],),
+            )
+        await self.announce_winners(giveaway)
+        return True
+
+    async def announce_winners(self, giveaway: Row) -> None:
+        """Draw the winners and show them on the giveaway message."""
         (
             message_id,
             guild_id,
@@ -112,10 +135,6 @@ class Giveaway(commands.Cog):
             end_time,
             _,
         ) = giveaway
-        await Saver.execute(
-            "UPDATE giveaways SET ended = 1 WHERE messageID = %s",
-            (message_id,),
-        )
         guild = self.bot.get_guild(guild_id)
         channel = text_channel(guild, channel_id) if guild else None
         if not guild or not channel:
@@ -285,7 +304,11 @@ class Giveaway(commands.Cog):
             )
             return
         await inter.response.defer(ephemeral=True)
-        await self.end_giveaway(giveaway)
+        if not await self.end_giveaway(giveaway):
+            await inter.edit_original_response(
+                embed=giveaway_error(lang, "alreadyEnded")
+            )
+            return
         await inter.edit_original_response(
             content=lang["Giveaway"]["endedEarly"]
         )
