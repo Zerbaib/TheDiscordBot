@@ -59,7 +59,14 @@ class Color:
     blue = "\033[34m"
 
 
-CONFIG_KEYS = ("token", "prefix", "ownerId", "logLevel")
+CONFIG_KEYS = (
+    "token",
+    "prefix",
+    "ownerId",
+    "logLevel",
+    "logPort",
+    "logHost",
+)
 
 
 def read_config() -> dict[str, Any]:
@@ -192,4 +199,6 @@ data = {
     "dbPort": "your_db_port",
     "dbName": "your_db_name",
     "logLevel": "-",
+    "logPort": "9999",
+    "logHost": "0.0.0.0",  # noqa: S104 - live logs from the network
 }

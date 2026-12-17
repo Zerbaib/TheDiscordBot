@@ -1,11 +1,15 @@
 """Console, file and network logs.
 
-A Python client can follow the logs live by connecting to LOG_HOST:LOG_PORT
-with a TCP socket: every log line is sent to it as UTF-8 text.
+Live log server: a TCP client connects to the bot and receives the lines
+already written by this run, then every new line, as UTF-8 text. It
+listens on logHost:logPort of config.json (0.0.0.0:9999 by default, so
+the log viewer can follow the bot from another machine; "127.0.0.1"
+keeps it on this machine).
 """
 
 import contextlib
 import io
+import queue
 import socket
 import sys
 import threading
@@ -24,9 +28,9 @@ LEVELS = {
     "error": {cat[0]},
     "sql": {cat[4]},
 }
-# Only this machine can connect: the logs contain the SQL queries
-LOG_HOST = "127.0.0.1"
-LOG_PORT = 9999
+DEFAULT_HOST = "0.0.0.0"  # noqa: S104 - every interface, on purpose
+DEFAULT_PORT = 9999
+MAX_PENDING = 5000  # lines waiting for a slow client before it is dropped
 
 
 def utf8_console() -> None:
@@ -45,27 +49,77 @@ utf8_console()
 # ANSI colors only in a terminal: elsewhere they show up as raw codes
 COLORED = sys.stdout.isatty()
 
-clients: list[socket.socket] = []
+# Lines waiting to be sent to each client. A sender thread per client
+# empties its queue, so a slow or stuck client never blocks the bot
+clients: dict[socket.socket, "queue.Queue[bytes | None]"] = {}
+# Held while a line is written and queued, and while a new client gets
+# the history: no line is lost or sent twice
+lock = threading.RLock()
+
+
+def log_host() -> str:
+    """Address of the live log server (logHost, 0.0.0.0 by default)."""
+    host = load_config("logHost")
+    return host if host and host != "-" else DEFAULT_HOST
+
+
+def log_port() -> int:
+    """Port of the live log server (logPort, 9999 by default)."""
+    port = load_config("logPort")
+    return int(port) if port and port.isdigit() else DEFAULT_PORT
+
+
+def sender(
+    client_socket: socket.socket, pending: "queue.Queue[bytes | None]"
+) -> None:
+    """Send the queued lines to one client until it is dropped."""
+    while (data := pending.get()) is not None:
+        try:
+            client_socket.sendall(data)
+        except OSError:
+            break
+    drop(client_socket)
+
+
+def drop(client_socket: socket.socket) -> None:
+    """Forget a client and close its connection."""
+    with lock:
+        pending = clients.pop(client_socket, None)
+    if pending is not None:
+        pending.put(None)
+    with contextlib.suppress(OSError):
+        client_socket.shutdown(socket.SHUT_RDWR)
+    client_socket.close()
+
+
+def register(client_socket: socket.socket) -> None:
+    """Queue the history of this run, then follow the new lines."""
+    pending: queue.Queue[bytes | None] = queue.Queue()
+    with lock:
+        path = Path(var.Run.log_file)
+        if path.exists():
+            pending.put(path.read_bytes())
+        clients[client_socket] = pending
+    threading.Thread(
+        target=sender, args=(client_socket, pending), daemon=True
+    ).start()
 
 
 def client_handler(client_socket: socket.socket) -> None:
     """Keep a log client until it disconnects."""
-    while True:
-        try:
-            message = client_socket.recv(1024)
-        except OSError:
-            break
-        if not message:
-            break
-    client_socket.close()
-    clients.remove(client_socket)
+    register(client_socket)
+    try:
+        while client_socket.recv(1024):
+            pass
+    except OSError:
+        pass
+    drop(client_socket)
 
 
 def accept_clients(server: socket.socket) -> None:
     """Accept the clients of the log server, forever."""
     while True:
         client_socket, _ = server.accept()
-        clients.append(client_socket)
         threading.Thread(
             target=client_handler, args=(client_socket,), daemon=True
         ).start()
@@ -73,18 +127,20 @@ def accept_clients(server: socket.socket) -> None:
 
 def start_server() -> None:
     """Start the live log server in the background."""
+    host, port = log_host(), log_port()
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     try:
-        server.bind((LOG_HOST, LOG_PORT))
+        server.bind((host, port))
     except OSError as e:
         server.close()
-        Log.warn(f"Live log server not started on port {LOG_PORT}: {e}")
+        Log.warn(f"Live log server not started on {host}:{port}: {e}")
         return
     server.listen(5)
     threading.Thread(
         target=accept_clients, args=(server,), daemon=True
     ).start()
-    Log.info(f"Live log server on {LOG_HOST}:{LOG_PORT}")
+    Log.info(f"Live log server on {host}:{port}")
 
 
 def write(category: str, message: object) -> None:
@@ -96,14 +152,15 @@ def write(category: str, message: object) -> None:
     """
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     log_message = f"{timestamp} - {category} - {message}\n"
-    with Path(var.Run.log_file).open("a", encoding="utf-8") as f:
-        f.write(log_message)
-    for client in clients.copy():
-        try:
-            client.send(log_message.encode("utf-8"))
-        except OSError:
-            with contextlib.suppress(ValueError):
-                clients.remove(client)
+    with lock:
+        with Path(var.Run.log_file).open("a", encoding="utf-8") as f:
+            f.write(log_message)
+        data = log_message.encode("utf-8")
+        for client, pending in list(clients.items()):
+            if pending.qsize() > MAX_PENDING:
+                threading.Thread(target=drop, args=(client,)).start()
+            else:
+                pending.put(data)
 
 
 def check_leveling_log(cate: str) -> bool:
