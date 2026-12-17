@@ -8,7 +8,11 @@ from disnake.ext import commands
 from src.utils.hints import Lang
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
-from src.utils.modlog import get_log_channel, send_log
+from src.utils.modlog import (
+    get_log_channel,
+    record_manual_sanction,
+    send_log,
+)
 
 NEW_ACCOUNT_AGE = 7 * 24 * 60 * 60
 # An audit log entry older than this (seconds) is about another action
@@ -56,17 +60,25 @@ class ServerLogs(commands.Cog):
         guild: disnake.Guild,
         action: disnake.AuditLogAction,
         target_id: int,
+        changed: str | None = None,
     ) -> disnake.AuditLogEntry | None:
         """Find who did an action in the audit log.
 
         Needs the View Audit Log permission. Only recent entries are used,
         an older one would be about another action.
+
+        Args:
+            guild (disnake.Guild): the guild
+            action (disnake.AuditLogAction): the action to look for
+            target_id (int): id of the target of the action
+            changed (str): only keep the entries changing this attribute
         """
         try:
             async for entry in guild.audit_logs(limit=5, action=action):
                 if (
                     entry.target
                     and entry.target.id == target_id
+                    and (changed is None or hasattr(entry.after, changed))
                     and time.time() - entry.created_at.timestamp()
                     < AUDIT_MAX_AGE
                 ):
@@ -219,20 +231,16 @@ class ServerLogs(commands.Cog):
                     value=cut(" ".join(roles)),
                     inline=False,
                 )
+            embed.set_footer(text=f"User ID: {member.id}")
+            await send_log(member.guild, embed)
+            # Kicks done with /kick are already saved with their case number
             entry = await self.get_audit_entry(
                 member.guild, disnake.AuditLogAction.kick, member.id
             )
             if entry and not self.by_bot(entry):
-                embed.add_field(
-                    name=fields["kickedBy"],
-                    value=(
-                        f"{mention(entry.user)} — "
-                        f"{entry.reason or fields['none']}"
-                    ),
-                    inline=False,
+                await record_manual_sanction(
+                    member.guild, member, entry, "kick"
                 )
-            embed.set_footer(text=f"User ID: {member.id}")
-            await send_log(member.guild, embed)
         except Exception as e:
             Log.warn("Failed to log member remove")
             Log.warn(e)
@@ -298,9 +306,37 @@ class ServerLogs(commands.Cog):
                     )
                 embed.set_footer(text=f"User ID: {after.id}")
                 await send_log(guild, embed)
+
+            if before.current_timeout != after.current_timeout:
+                await self.log_timeout(after)
         except Exception as e:
             Log.warn("Failed to log member update")
             Log.warn(e)
+
+    async def log_timeout(self, member: disnake.Member) -> None:
+        """Save and log a timeout given or removed without the bot.
+
+        Timeouts given with /timeout or by an auto-sanction are done by
+        the bot and already saved with their case number.
+        """
+        entry = await self.get_audit_entry(
+            member.guild,
+            disnake.AuditLogAction.member_update,
+            member.id,
+            changed="timeout",
+        )
+        if not entry or self.by_bot(entry):
+            return
+        until = member.current_timeout
+        if until is None:
+            await record_manual_sanction(
+                member.guild, member, entry, "untimeout"
+            )
+            return
+        seconds = max(int(until.timestamp() - time.time()), 1)
+        await record_manual_sanction(
+            member.guild, member, entry, "timeout", seconds
+        )
 
     @commands.Cog.listener()
     async def on_member_ban(
@@ -313,6 +349,10 @@ class ServerLogs(commands.Cog):
             )
             # Bans done with /ban are already logged with their case number
             if entry and self.by_bot(entry):
+                return
+            if entry and await record_manual_sanction(
+                guild, user, entry, "ban"
+            ):
                 return
             embed, fields = self.make_embed(
                 guild,
@@ -347,6 +387,10 @@ class ServerLogs(commands.Cog):
                 guild, disnake.AuditLogAction.unban, user.id
             )
             if entry and self.by_bot(entry):
+                return
+            if entry and await record_manual_sanction(
+                guild, user, entry, "unban"
+            ):
                 return
             embed, fields = self.make_embed(
                 guild,

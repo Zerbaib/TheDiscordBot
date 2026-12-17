@@ -16,10 +16,31 @@ from src.utils.modlog import (
     dm_sanction,
     finish_sanction,
     mod_error,
+    send_log,
 )
 from src.utils.saver import Saver
 
 GUILD_ONLY = disnake.InteractionContextTypes(guild=True)
+
+
+async def log_removal(inter: GuildInter, key: str, **kwargs: object) -> None:
+    """Send a removal from the history in the log channel.
+
+    Args:
+        inter (GuildInter): the interaction of the command
+        key (str): the key in lang["Logs"], "delwarn" or "clearwarns"
+        **kwargs: the values of the description
+    """
+    lang = get_language_file(inter.guild.preferred_locale)
+    texts = lang["Logs"][key]
+    embed = disnake.Embed(
+        title=texts["title"].format(**kwargs),
+        description=texts["description"].format(
+            moderator=inter.author.mention, **kwargs
+        ),
+        color=disnake.Color.green(),
+    )
+    await send_log(inter.guild, embed)
 
 
 class Warn(commands.Cog):
@@ -151,10 +172,12 @@ class Warn(commands.Cog):
     ) -> None:
         """Run /delwarn: remove a sanction from the history."""
         lang = get_language_file(inter.guild.preferred_locale)
-        if not await Saver.query(
-            "SELECT id FROM sanctions WHERE id = %s AND guildID = %s",
+        rows = await Saver.query(
+            "SELECT userID, type FROM sanctions "
+            "WHERE id = %s AND guildID = %s",
             (case, inter.guild.id),
-        ):
+        )
+        if not rows:
             await inter.response.send_message(
                 embed=mod_error(lang, "notFound", id=case), ephemeral=True
             )
@@ -172,6 +195,14 @@ class Warn(commands.Cog):
             color=disnake.Color.green(),
         )
         await inter.response.send_message(embed=embed, ephemeral=True)
+        user_id, action = rows[0]
+        await log_removal(
+            inter,
+            "delwarn",
+            id=case,
+            action=lang["Moderation"]["actions"].get(action, action),
+            user=f"<@{user_id}>",
+        )
         Log.log(
             f"DELWARN on {inter.guild.id} case {case} by {inter.author.id}"
         )
@@ -209,6 +240,10 @@ class Warn(commands.Cog):
             color=disnake.Color.green(),
         )
         await inter.response.send_message(embed=embed, ephemeral=True)
+        if count:
+            await log_removal(
+                inter, "clearwarns", count=count, user=user.mention
+            )
         Log.log(
             f"CLEARWARNS on {inter.guild.id} user {user.id} ({count}) by "
             f"{inter.author.id}"

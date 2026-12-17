@@ -187,12 +187,19 @@
             "added": "Ajoutés",
             "removed": "Retirés",
             "by": "Par",
-            "kickedBy": "Expulsé par",
             "newAccount": "Compte récent (moins de 7 jours)",
             "none": "*Aucun*"
         },
         "moderation": {
             "title": "🔨 {action} | Sanction #{id}"
+        },
+        "delwarn": {
+            "title": "🗑️ Sanction Retirée | Sanction #{id}",
+            "description": "{action} de {user} retiré de l'historique par {moderator}"
+        },
+        "clearwarns": {
+            "title": "🧹 Avertissements Effacés",
+            "description": "`{count}` avertissement(s) de {user} effacé(s) par {moderator}"
         },
         "purge": {
             "title": "🧹 Purge",
