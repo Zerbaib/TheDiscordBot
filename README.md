@@ -44,6 +44,58 @@ On Windows, `db_server.py` downloads a portable MariaDB into `.mariadb/` (no adm
 
 On Linux, `start.sh` starts the `mariadb` service. Create the database and its user yourself, then fill in the `db*` keys described below. The tables are created by the bot when it starts.
 
+## Run with Docker
+
+`docker-compose.yml` runs the bot and MariaDB 11.8 in two containers. The bot waits until the database is ready, then creates its tables. Nothing else to install besides Docker.
+
+1. Create `.env` next to `docker-compose.yml` with the database password (it is in `.gitignore`):
+
+   ```env
+   DB_PASS=a-long-random-password
+   # Optional, these are the defaults
+   DB_USER=bot
+   DB_NAME=thediscordbot
+   ```
+
+2. Create `config/config.json` (see [Configuration](#configuration)). The `db*` keys must match `.env`, and `dbHost` is the name of the database service:
+
+   ```json
+   {
+       "token": "Bot token",
+       "prefix": "!",
+       "ownerId": "Your Discord ID",
+       "dbUser": "bot",
+       "dbPass": "a-long-random-password",
+       "dbHost": "db",
+       "dbPort": "3306",
+       "dbName": "thediscordbot",
+       "logLevel": "info"
+   }
+   ```
+
+3. Build and start:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+Useful commands:
+
+```bash
+docker compose logs -f bot          # follow the console of the bot
+docker compose stop bot             # stop the bot (the database keeps running)
+docker compose up -d --build bot    # apply a code update (after git pull)
+docker compose down                 # stop everything, the data is kept
+```
+
+Notes:
+
+- The data lives in the `db-data` volume and the log files in `bot-logs`. `docker compose down -v` deletes both.
+- `config/` is mounted in the container: edit `config.json` on the host, then `docker compose restart bot`. The container runs as the user with UID 1000. If your UID is different (`id -u`), run `sudo chown -R 1000 config` so the bot can write `emojis.json`.
+- The bot restarts by itself after a crash or a reboot, and also after `/stop`. Use `docker compose stop bot` to stop it.
+- The live log server listens inside the container only. `docker compose logs -f bot` shows the same lines, or run the client of [Live logs](#live-logs) inside the container: `docker compose exec bot python -c "import socket; c = socket.create_connection(('127.0.0.1', 9999)); [print(d.decode(), end='') for d in iter(lambda: c.recv(4096), b'')]"`.
+- MariaDB is not published on the host. To open a SQL shell: `docker compose exec db mariadb -u bot -p thediscordbot`.
+
 ## Configuration
 
 `config/config.json` is created at the first launch. The bot stops and lists the keys that are still missing.
@@ -85,6 +137,8 @@ Each line is also written to `logs/`, one file per run. `logLevel` filters the c
 ```
 main.py              Bot entry point
 db_server.py         Local MariaDB server (Windows)
+Dockerfile           Image of the bot
+docker-compose.yml   Bot + MariaDB with Docker
 start.bat, start.sh  Checks then starts the database and the bot
 config/              config.json, emojis.json, rank.json (ranks and XP)
 assets/              Font and images (rank card, welcome banner, rank icons)
