@@ -162,6 +162,13 @@ pyright
 
 To add a command, create a cog in a folder of `src/modules/`: the loader picks it up at the next start. Use the type aliases of `src/utils/hints.py` (`GuildInter`, `Lang`, `option()`...) to stay compatible with strict mode.
 
+### Database access
+
+The methods of `Saver` (`src/utils/saver.py`) are async: always `await` them. Each query runs in a small thread pool with its own pool of connections, so a slow query never freezes the bot.
+
+- **Read then write the same row** (balance, XP...): hold the lock of the member for the whole sequence, for example `async with economy_lock.hold((guild_id, user_id)):`. Two commands of the same member could otherwise interleave and lose an update.
+- **Cache**: the guild config (`get_config`) and the ticket types (`get_types`) are kept in memory. Any query that writes to their table empties the cache, so always write through `Saver`. A change made by hand in the database is seen within 10 minutes.
+
 ### Database changes
 
 The schema is built by numbered scripts in `src/data/migrations/`. The database keeps the number of the last script it ran in the `schema_version` table, and at each start the bot runs only the newer scripts, in order. To change the schema (new column, new table...):

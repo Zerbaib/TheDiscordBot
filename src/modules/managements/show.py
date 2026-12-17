@@ -32,7 +32,7 @@ class Show(commands.Cog):
         lang = get_language_file(inter.guild.preferred_locale)
         embed = disnake.Embed(
             title=lang["Config"]["showTitle"].format(guild=inter.guild.name),
-            description=format_config(inter.guild, lang),
+            description=await format_config(inter.guild, lang),
             color=disnake.Color.blurple(),
         )
         if inter.guild.icon:

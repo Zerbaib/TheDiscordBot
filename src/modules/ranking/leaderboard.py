@@ -48,7 +48,7 @@ class Leaderboard(commands.Cog):
             Log.warn(e)
             return None
         if user.bot:
-            Saver.execute(
+            await Saver.execute(
                 "DELETE FROM ranking WHERE userID = %s AND guildID = %s",
                 (user_id, guild_id),
             )
@@ -67,7 +67,7 @@ class Leaderboard(commands.Cog):
             title=texts["leaderboard"]["title"],
             color=disnake.Color.blurple(),
         )
-        rows = Saver.query(
+        rows = await Saver.query(
             "SELECT userID, xp, level, grade FROM ranking "
             "WHERE guildID = %s ORDER BY xp DESC LIMIT %s",
             (inter.guild.id, TOP_SIZE),

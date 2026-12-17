@@ -26,7 +26,7 @@ class Query(commands.Cog):
     async def query(self, ctx: Inter, request: str) -> None:
         """Run /query: query the database."""
         query = request
-        result = Saver.query(query)
+        result = await Saver.query(query)
         embed = disnake.Embed(
             description=f"```{result}```" if result else f"```sql\n{query}```",
             color=disnake.Color.green(),

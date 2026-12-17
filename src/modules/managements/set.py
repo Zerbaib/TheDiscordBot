@@ -44,7 +44,7 @@ class Set(commands.Cog):
         """Save a setting and answer with the new config."""
         lang = get_language_file(inter.guild.preferred_locale)
         texts = lang["Config"]
-        set_config(inter.guild.id, key, target.id if target else None)
+        await set_config(inter.guild.id, key, target.id if target else None)
         description = texts["updated"].format(
             key=texts["keys"][key],
             value=target.mention if target else texts["notSet"],
@@ -56,7 +56,7 @@ class Set(commands.Cog):
         )
         embed.add_field(
             name=texts["current"],
-            value=format_config(inter.guild, lang),
+            value=await format_config(inter.guild, lang),
             inline=False,
         )
         await inter.response.send_message(embed=embed, ephemeral=True)

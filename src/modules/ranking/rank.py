@@ -121,7 +121,7 @@ class Rank(commands.Cog):
         user = member or ctx.author
         rows = None
         if not user.bot:
-            rows = Saver.fetch(
+            rows = await Saver.fetch(
                 self.data_table,
                 [f"userID = {user.id}", f"guildID = {ctx.guild.id}"],
                 ["xp", "level", "grade"],
