@@ -1,5 +1,6 @@
 """Welcome and leave messages."""
 
+import asyncio
 from io import BytesIO
 
 import disnake
@@ -12,6 +13,27 @@ from src.utils.images import circle
 from src.utils.logger import Log
 
 
+def draw_banner(
+    avatar: bytes, name: str, guild_name: str, count: int
+) -> BytesIO:
+    """Draw the welcome banner (CPU bound: run it in a thread)."""
+    banner = Image.open(files["join_banner"])
+    pfp = circle(Image.open(BytesIO(avatar)), (250, 250))
+    banner.paste(pfp, (175, 50), pfp)
+    draw = ImageDraw.Draw(banner)
+    font = ImageFont.truetype(files["police"], 60)
+    draw.text((475, 95), name, font=font, fill="#4f5053")
+    font = ImageFont.truetype(files["police"], 40)
+    text = f"Welcome on {guild_name}"
+    text2 = f"You are the {count}th member"
+    draw.text((475, 180), text, font=font, fill="#4f5053")
+    draw.text((475, 220), text2, font=font, fill="#4f5053")
+    buffer = BytesIO()
+    banner.save(buffer, "JPEG")
+    buffer.seek(0)
+    return buffer
+
+
 class Members(commands.Cog):
     """Cog announcing the arrivals and departures."""
 
@@ -22,25 +44,15 @@ class Members(commands.Cog):
     async def gen_banner(self, member: disnake.Member) -> BytesIO | None:
         """Generate the welcome banner of a member."""
         try:
-            banner = Image.open(files["join_banner"])
-            avatar_bytes = await member.display_avatar.read()
-            pfp = Image.open(BytesIO(avatar_bytes))
-            pfp = circle(pfp, (250, 250))
-            banner.paste(pfp, (175, 50), pfp)
-            draw = ImageDraw.Draw(banner)
-            font = ImageFont.truetype(files["police"], 60)
-            draw.text(
-                (475, 95), member.display_name, font=font, fill="#4f5053"
+            # The avatar is drawn at 250 px: no need to download it bigger
+            avatar = await member.display_avatar.with_size(256).read()
+            return await asyncio.to_thread(
+                draw_banner,
+                avatar,
+                member.display_name,
+                member.guild.name,
+                len(member.guild.members),
             )
-            font = ImageFont.truetype(files["police"], 40)
-            text = f"Welcome on {member.guild.name}"
-            text2 = f"You are the {len(member.guild.members)}th member"
-            draw.text((475, 180), text, font=font, fill="#4f5053")
-            draw.text((475, 220), text2, font=font, fill="#4f5053")
-            buffer = BytesIO()
-            banner.save(buffer, "JPEG")
-            buffer.seek(0)
-            return buffer
         except Exception as e:
             Log.error(e)
             return None
