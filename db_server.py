@@ -267,16 +267,21 @@ def parse_args() -> argparse.Namespace:
 
 def serve(
     server: subprocess.Popen[bytes], passwords: dict[str, str], with_bot: bool
-) -> None:
-    """Prepare the database, then wait for the server or the bot."""
+) -> int:
+    """Prepare the database, then wait for the server or the bot.
+
+    Returns:
+        int: exit code of the bot (0 without the bot or on Ctrl+C)
+    """
     bot = None
+    code = 0
     try:
         setup_database(passwords)
         update_config(passwords)
         step("Ready. Press Ctrl+C to stop.")
         if with_bot:
             bot = subprocess.Popen([sys.executable, "main.py"], cwd=ROOT)
-            bot.wait()
+            code = bot.wait()
         else:
             server.wait()
     except KeyboardInterrupt:
@@ -285,6 +290,7 @@ def serve(
         if bot and bot.poll() is None:
             bot.terminate()
         stop_server(server, passwords)
+    return code
 
 
 def main() -> None:
@@ -298,7 +304,8 @@ def main() -> None:
     download()
     passwords = load_secrets()
     init_datadir(passwords)
-    serve(start_server(), passwords, with_bot=args.bot)
+    # Same exit code as the bot: start.bat passes it on
+    sys.exit(serve(start_server(), passwords, with_bot=args.bot))
 
 
 if __name__ == "__main__":

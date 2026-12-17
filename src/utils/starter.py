@@ -54,4 +54,4 @@ class Launch:
         except Exception as e:
             Log.error("Failed to start bot")
             Log.error(e)
-            sys.exit()
+            sys.exit(1)
