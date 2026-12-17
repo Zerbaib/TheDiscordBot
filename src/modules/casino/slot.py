@@ -7,7 +7,6 @@ import disnake
 from disnake.ext import commands
 
 from src.utils.casino import place_bet, set_balance
-from src.utils.error import error_embed as error
 from src.utils.hints import GuildInter, Lang
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
@@ -45,16 +44,11 @@ class Slot(commands.Cog):
     @commands.slash_command(name="slot", description="Play a slot machine")
     async def slot(self, ctx: GuildInter, bet: int) -> None:
         """Run /slot: play a slot machine."""
-        try:
-            lang = get_language_file(ctx.guild.preferred_locale)
-            balance = await place_bet(ctx, lang, "slot", bet)
-            if balance is None:
-                return
-            await self.spin(ctx, lang, (bet, balance))
-        except Exception as e:
-            Log.error("Failed to execute /slot")
-            Log.error(e)
-            await ctx.send(embed=error(e))
+        lang = get_language_file(ctx.guild.preferred_locale)
+        balance = await place_bet(ctx, lang, "slot", bet)
+        if balance is None:
+            return
+        await self.spin(ctx, lang, (bet, balance))
 
     async def spin(
         self,

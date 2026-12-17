@@ -6,7 +6,6 @@
 import disnake
 from disnake.ext import commands
 
-from src.utils.error import error_embed as error
 from src.utils.hints import GuildInter, option
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
@@ -37,55 +36,46 @@ class Userinfo(commands.Cog):
         ),
     ) -> None:
         """Run /userinfo: get information about a user."""
-        try:
-            member = member or inter.author
-            texts = get_language_file(inter.guild.preferred_locale)["Info"]
-            fields = texts["fields"]
-            embed = disnake.Embed(
-                title=texts["user"].format(name=member.display_name),
-                color=member.color,
-                timestamp=disnake.utils.utcnow(),
-            )
-            embed.set_thumbnail(url=member.display_avatar.url)
-            embed.add_field(
-                name=fields["username"], value=member.name, inline=True
-            )
-            embed.add_field(
-                name=fields["userId"], value=member.id, inline=True
-            )
-            embed.add_field(
-                name=fields["nickname"],
-                value=member.nick or texts["none"],
-                inline=True,
-            )
-            embed.add_field(
-                name=fields["accountCreated"],
-                value=disnake.utils.format_dt(member.created_at, "F"),
-                inline=False,
-            )
-            embed.add_field(
-                name=fields["joinedServer"],
-                value=disnake.utils.format_dt(member.joined_at, "F")
-                if member.joined_at
-                else texts["none"],
-                inline=False,
-            )
-            embed.add_field(
-                name=fields["topRole"],
-                value=member.top_role.mention,
-                inline=True,
-            )
-            embed.set_footer(
-                text=texts["requestedBy"].format(
-                    user=inter.author.display_name
-                ),
-                icon_url=inter.author.display_avatar.url,
-            )
-            await inter.response.send_message(embed=embed, ephemeral=True)
-        except Exception as e:
-            Log.error("Failed to get user information")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+        member = member or inter.author
+        texts = get_language_file(inter.guild.preferred_locale)["Info"]
+        fields = texts["fields"]
+        embed = disnake.Embed(
+            title=texts["user"].format(name=member.display_name),
+            color=member.color,
+            timestamp=disnake.utils.utcnow(),
+        )
+        embed.set_thumbnail(url=member.display_avatar.url)
+        embed.add_field(
+            name=fields["username"], value=member.name, inline=True
+        )
+        embed.add_field(name=fields["userId"], value=member.id, inline=True)
+        embed.add_field(
+            name=fields["nickname"],
+            value=member.nick or texts["none"],
+            inline=True,
+        )
+        embed.add_field(
+            name=fields["accountCreated"],
+            value=disnake.utils.format_dt(member.created_at, "F"),
+            inline=False,
+        )
+        embed.add_field(
+            name=fields["joinedServer"],
+            value=disnake.utils.format_dt(member.joined_at, "F")
+            if member.joined_at
+            else texts["none"],
+            inline=False,
+        )
+        embed.add_field(
+            name=fields["topRole"],
+            value=member.top_role.mention,
+            inline=True,
+        )
+        embed.set_footer(
+            text=texts["requestedBy"].format(user=inter.author.display_name),
+            icon_url=inter.author.display_avatar.url,
+        )
+        await inter.response.send_message(embed=embed, ephemeral=True)
 
 
 def setup(bot: commands.Bot) -> None:

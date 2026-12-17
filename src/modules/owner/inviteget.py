@@ -32,25 +32,19 @@ class InviteGet(commands.Cog):
             await ctx.send(embed=error("Invalid server ID"))
             return
         guild_id = int(server_id)
-        try:
-            get_server = self.bot.get_guild(guild_id)
-            if not get_server:
-                await ctx.send(embed=error("Server not found"))
-                return
-            invite = await get_server.text_channels[0].create_invite(
-                max_age=0, max_uses=0, unique=False
-            )
-            embed = disnake.Embed(
-                title="🔗 Invite",
-                description=f"Here is the invite link of the server: {invite}",
-                color=disnake.Color.green(),
-            )
-            await ctx.send(embed=embed, ephemeral=True)
-        except Exception as e:
-            Log.error("Failed to execute /inviteget")
-            Log.error(e)
-            await ctx.send(embed=error(e))
+        get_server = self.bot.get_guild(guild_id)
+        if not get_server:
+            await ctx.send(embed=error("Server not found"))
             return
+        invite = await get_server.text_channels[0].create_invite(
+            max_age=0, max_uses=0, unique=False
+        )
+        embed = disnake.Embed(
+            title="🔗 Invite",
+            description=f"Here is the invite link of the server: {invite}",
+            color=disnake.Color.green(),
+        )
+        await ctx.send(embed=embed, ephemeral=True)
 
 
 def setup(bot: commands.Bot) -> None:
