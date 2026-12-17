@@ -8,7 +8,7 @@ import disnake
 from disnake.ext import commands
 
 from src.utils.duration import format_duration
-from src.utils.error import error_embed as error
+from src.utils.error import error_embed, report_error
 from src.utils.guildconfig import get_config
 from src.utils.hints import Lang, MessageInter, ModalInter, Row
 from src.utils.lang import get_language_file
@@ -190,9 +190,9 @@ class TicketClose(commands.Cog):
                 ],
             )
         except Exception as e:
-            Log.error("Failed to handle ticket button")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+            code = report_error("ticket button", e)
+            lang = get_language_file(inter.locale)
+            await inter.send(embed=error_embed(lang, code), ephemeral=True)
 
     @commands.Cog.listener()
     async def on_modal_submit(self, inter: ModalInter) -> None:
@@ -215,9 +215,9 @@ class TicketClose(commands.Cog):
             )
             await self.close_ticket(Closing(channel, ticket, author, reason))
         except Exception as e:
-            Log.error("Failed to close the ticket")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+            code = report_error("ticket closing", e)
+            lang = get_language_file(inter.locale)
+            await inter.send(embed=error_embed(lang, code), ephemeral=True)
 
     @commands.Cog.listener()
     async def on_guild_channel_delete(

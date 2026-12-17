@@ -477,5 +477,12 @@
             "Qu'est-ce qui est jaune et qui attend ? Jonathan.",
             "Quel est le sport le plus silencieux ? Le parachute."
         ]
+    },
+    "Error": {
+        "title": "Une erreur est survenue",
+        "description": "La commande a échoué et l'erreur a été enregistrée.\nCode d'erreur : `{code}`",
+        "reportName": "Signaler le problème",
+        "reportValue": "[Ouvrez une issue sur GitHub]({link}) avec le code d'erreur et ce que vous faisiez.",
+        "refused": "Vous n'avez pas la permission d'utiliser cette commande."
     }
 }
