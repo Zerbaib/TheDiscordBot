@@ -31,4 +31,4 @@ class Loader:
                 except commands.ExtensionError as e:
                     Log.error(f"Failed to load {file.name}")
                     Log.error(e)
-                    sys.exit()
+                    sys.exit(1)

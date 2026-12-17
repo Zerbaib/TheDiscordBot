@@ -92,7 +92,7 @@ Notes:
 
 - The data lives in the `db-data` volume and the log files in `bot-logs`. `docker compose down -v` deletes both.
 - `config/` is mounted in the container: edit `config.json` on the host, then `docker compose restart bot`. The container runs as the user with UID 1000. If your UID is different (`id -u`), run `sudo chown -R 1000 config` so the bot can write `emojis.json`.
-- The bot restarts by itself after a crash or a reboot, and also after `/stop`. Use `docker compose stop bot` to stop it.
+- The bot exits with code 1 on an error and 0 on `/stop`. Docker restarts it after an error or a reboot, but not after `/stop`. `docker compose stop bot` also stops it.
 - The live log server listens inside the container only. `docker compose logs -f bot` shows the same lines, or run the client of [Live logs](#live-logs) inside the container: `docker compose exec bot python -c "import socket; c = socket.create_connection(('127.0.0.1', 9999)); [print(d.decode(), end='') for d in iter(lambda: c.recv(4096), b'')]"`.
 - MariaDB is not published on the host. To open a SQL shell: `docker compose exec db mariadb -u bot -p thediscordbot`.
 
