@@ -13,6 +13,7 @@ folders = {
     "cogs": "./src/modules/",
     "logs": "./logs/",
     "data": "./src/data/",
+    "migrations": "./src/data/migrations/",
     "assets": "./assets/",
     "img": "./assets/img/",
     "lang": "./src/lang/",
@@ -20,7 +21,6 @@ folders = {
 files = {
     "config": f"{folders['config']}config.json",
     "emojis": f"{folders['config']}emojis.json",
-    "instructions": f"{folders['data']}structure.sql",
     "police": f"{folders['assets']}arialbd.ttf",
     "wallpaper": f"{folders['img']}wallpaper.png",
     "join_banner": f"{folders['img']}join_banner.jpg",

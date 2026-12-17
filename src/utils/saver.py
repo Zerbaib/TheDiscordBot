@@ -16,10 +16,10 @@ from tabulate import tabulate
 from src.data.var import files
 from src.utils.hints import Row
 from src.utils.logger import Log
+from src.utils.migrations import MigrationError, migrate
 
 Connection = MySQLConnectionAbstract | PooledMySQLConnection
 
-DB_INSTRUCTIONS = Path(files["instructions"]).read_text(encoding="utf-8")
 with Path(files["config"]).open(encoding="utf-8") as config_file:
     config = json.load(config_file)
 DB_USER = config["dbUser"]
@@ -59,15 +59,12 @@ def connect_db() -> tuple[MySQLCursorAbstract, Connection]:
 
 
 def create_db() -> tuple[MySQLCursorAbstract, Connection]:
-    """Create the tables from structure.sql."""
+    """Bring the tables up to date with the migration scripts."""
     cur, conn = connect_db()
     try:
-        for statement in DB_INSTRUCTIONS.split(";"):
-            if statement.strip():
-                cur.execute(statement)
-        conn.commit()
-    except mysql.connector.Error as e:
-        Log.error("Failed to create database")
+        migrate(cur, conn.commit)
+    except (mysql.connector.Error, MigrationError) as e:
+        Log.error("Failed to migrate database")
         Log.error(e)
         sys.exit()
     return cur, conn
