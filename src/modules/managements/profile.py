@@ -3,7 +3,6 @@
 import disnake
 from disnake.ext import commands
 
-from src.utils.error import error_embed as error
 from src.utils.hints import GuildInter, option
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
@@ -45,28 +44,23 @@ class ProfileCommand(commands.Cog):
         ),
     ) -> None:
         """Run /profile nickname: change the nickname of the bot here."""
-        try:
-            texts = get_language_file(inter.guild.preferred_locale)["Profile"]
-            await inter.guild.me.edit(nick=nickname)
-            description = (
-                texts["nickname"].format(nickname=nickname)
-                if nickname
-                else texts["nicknameReset"]
-            )
-            embed = disnake.Embed(
-                title=texts["title"],
-                description=description,
-                color=disnake.Color.green(),
-            )
-            await inter.response.send_message(embed=embed, ephemeral=True)
-            Log.info(
-                "PROFILE BOT nickname has been updated by "
-                f"{inter.author.name} in {inter.guild.name}"
-            )
-        except Exception as e:
-            Log.error("Failed to execute /profile nickname")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+        texts = get_language_file(inter.guild.preferred_locale)["Profile"]
+        await inter.guild.me.edit(nick=nickname)
+        description = (
+            texts["nickname"].format(nickname=nickname)
+            if nickname
+            else texts["nicknameReset"]
+        )
+        embed = disnake.Embed(
+            title=texts["title"],
+            description=description,
+            color=disnake.Color.green(),
+        )
+        await inter.response.send_message(embed=embed, ephemeral=True)
+        Log.info(
+            "PROFILE BOT nickname has been updated by "
+            f"{inter.author.name} in {inter.guild.name}"
+        )
 
 
 def setup(bot: commands.Bot) -> None:

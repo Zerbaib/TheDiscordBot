@@ -3,7 +3,6 @@
 import disnake
 from disnake.ext import commands
 
-from src.utils.error import error_embed as error
 from src.utils.hints import GuildInter
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
@@ -29,37 +28,31 @@ class Baltop(commands.Cog):
     )
     async def baltop(self, ctx: GuildInter) -> None:
         """Run /baltop: see the top 10 users with the highest balances."""
-        try:
-            lang = get_language_file(ctx.guild.preferred_locale)
+        lang = get_language_file(ctx.guild.preferred_locale)
 
-            guild_id = ctx.guild.id
-            top_users = Saver.query(
-                "SELECT userID, coins FROM economy WHERE guildID = "
-                f"{guild_id} ORDER BY coins DESC LIMIT 10"
-            )
+        guild_id = ctx.guild.id
+        top_users = Saver.query(
+            "SELECT userID, coins FROM economy WHERE guildID = "
+            f"{guild_id} ORDER BY coins DESC LIMIT 10"
+        )
 
-            message = "\n".join(
-                [
-                    lang["Economy"]["baltop"]["fields"].format(
-                        i=i + 1, userId=user[0], userBal=user[1]
-                    )
-                    for i, user in enumerate(top_users)
-                ]
-            )
+        message = "\n".join(
+            [
+                lang["Economy"]["baltop"]["fields"].format(
+                    i=i + 1, userId=user[0], userBal=user[1]
+                )
+                for i, user in enumerate(top_users)
+            ]
+        )
 
-            embed = disnake.Embed(
-                title=lang["Economy"]["baltop"]["title"],
-                description=message
-                if message
-                else lang["Economy"]["baltop"]["errors"]["noUser"],
-                color=disnake.Color.gold(),
-            )
-            await ctx.send(embed=embed)
-        except Exception as e:
-            Log.error("Failed to execute /baltop")
-            Log.error(e)
-            await ctx.send(embed=error(e))
-            return
+        embed = disnake.Embed(
+            title=lang["Economy"]["baltop"]["title"],
+            description=message
+            if message
+            else lang["Economy"]["baltop"]["errors"]["noUser"],
+            color=disnake.Color.gold(),
+        )
+        await ctx.send(embed=embed)
 
 
 def setup(bot: commands.Bot) -> None:

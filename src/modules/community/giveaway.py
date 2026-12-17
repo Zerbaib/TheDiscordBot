@@ -10,7 +10,6 @@ import disnake
 from disnake.ext import commands, tasks
 
 from src.utils.duration import parse_duration
-from src.utils.error import error_embed as error
 from src.utils.guildconfig import text_channel
 from src.utils.hints import GuildInter, Lang, MessageInter, Row, option
 from src.utils.lang import get_language_file
@@ -207,63 +206,58 @@ class Giveaway(commands.Cog):
         ),
     ) -> None:
         """Run /giveaway start: start a giveaway."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            texts = lang["Giveaway"]
-            seconds = parse_duration(duration)
-            if not seconds:
-                await inter.response.send_message(
-                    embed=giveaway_error(lang, "invalidDuration"),
-                    ephemeral=True,
-                )
-                return
-            if seconds > MAX_DURATION:
-                await inter.response.send_message(
-                    embed=giveaway_error(lang, "tooLong"), ephemeral=True
-                )
-                return
-            await inter.response.defer(ephemeral=True)
+        lang = get_language_file(inter.guild.preferred_locale)
+        texts = lang["Giveaway"]
+        seconds = parse_duration(duration)
+        if not seconds:
+            await inter.response.send_message(
+                embed=giveaway_error(lang, "invalidDuration"),
+                ephemeral=True,
+            )
+            return
+        if seconds > MAX_DURATION:
+            await inter.response.send_message(
+                embed=giveaway_error(lang, "tooLong"), ephemeral=True
+            )
+            return
+        await inter.response.defer(ephemeral=True)
 
-            channel = channel or inter.channel
-            end_time = int(time.time()) + seconds
-            embed = disnake.Embed(
-                title=texts["embed"]["title"].format(prize=prize),
-                description=texts["embed"]["description"].format(
-                    winners=winners, end=end_time, host=inter.author.mention
-                ),
-                color=disnake.Color.gold(),
+        channel = channel or inter.channel
+        end_time = int(time.time()) + seconds
+        embed = disnake.Embed(
+            title=texts["embed"]["title"].format(prize=prize),
+            description=texts["embed"]["description"].format(
+                winners=winners, end=end_time, host=inter.author.mention
+            ),
+            color=disnake.Color.gold(),
+        )
+        embed.set_footer(text=texts["embed"]["footer"])
+        message = await channel.send(
+            embed=embed, components=[join_button(lang, 0)]
+        )
+        Saver.execute(
+            "INSERT INTO giveaways (messageID, guildID, channelID, "
+            "hostID, prize, winners, endTime) VALUES (%s, %s, %s, %s, "
+            "%s, %s, %s)",
+            (
+                message.id,
+                inter.guild.id,
+                channel.id,
+                inter.author.id,
+                prize,
+                winners,
+                end_time,
+            ),
+        )
+        await inter.edit_original_response(
+            content=texts["started"].format(
+                channel=channel.mention, id=message.id
             )
-            embed.set_footer(text=texts["embed"]["footer"])
-            message = await channel.send(
-                embed=embed, components=[join_button(lang, 0)]
-            )
-            Saver.execute(
-                "INSERT INTO giveaways (messageID, guildID, channelID, "
-                "hostID, prize, winners, endTime) VALUES (%s, %s, %s, %s, "
-                "%s, %s, %s)",
-                (
-                    message.id,
-                    inter.guild.id,
-                    channel.id,
-                    inter.author.id,
-                    prize,
-                    winners,
-                    end_time,
-                ),
-            )
-            await inter.edit_original_response(
-                content=texts["started"].format(
-                    channel=channel.mention, id=message.id
-                )
-            )
-            Log.log(
-                f"GIVEAWAY on {inter.guild.id} message {message.id} started "
-                f"by {inter.author.id}"
-            )
-        except Exception as e:
-            Log.error("Failed to execute /giveaway start")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+        )
+        Log.log(
+            f"GIVEAWAY on {inter.guild.id} message {message.id} started "
+            f"by {inter.author.id}"
+        )
 
     @giveaway.sub_command(name="end", description="End a giveaway now")
     async def end(
@@ -274,28 +268,23 @@ class Giveaway(commands.Cog):
         ),
     ) -> None:
         """Run /giveaway end: end a giveaway now."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            giveaway = get_giveaway(inter.guild.id, message_id)
-            if not giveaway:
-                await inter.response.send_message(
-                    embed=giveaway_error(lang, "notFound"), ephemeral=True
-                )
-                return
-            if giveaway[7]:
-                await inter.response.send_message(
-                    embed=giveaway_error(lang, "alreadyEnded"), ephemeral=True
-                )
-                return
-            await inter.response.defer(ephemeral=True)
-            await self.end_giveaway(giveaway)
-            await inter.edit_original_response(
-                content=lang["Giveaway"]["endedEarly"]
+        lang = get_language_file(inter.guild.preferred_locale)
+        giveaway = get_giveaway(inter.guild.id, message_id)
+        if not giveaway:
+            await inter.response.send_message(
+                embed=giveaway_error(lang, "notFound"), ephemeral=True
             )
-        except Exception as e:
-            Log.error("Failed to execute /giveaway end")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+            return
+        if giveaway[7]:
+            await inter.response.send_message(
+                embed=giveaway_error(lang, "alreadyEnded"), ephemeral=True
+            )
+            return
+        await inter.response.defer(ephemeral=True)
+        await self.end_giveaway(giveaway)
+        await inter.edit_original_response(
+            content=lang["Giveaway"]["endedEarly"]
+        )
 
     @giveaway.sub_command(
         name="reroll", description="Draw new winners for an ended giveaway"
@@ -314,40 +303,35 @@ class Giveaway(commands.Cog):
         ),
     ) -> None:
         """Run /giveaway reroll: draw new winners for an ended giveaway."""
-        try:
-            lang = get_language_file(inter.guild.preferred_locale)
-            giveaway = get_giveaway(inter.guild.id, message_id)
-            if not giveaway:
-                await inter.response.send_message(
-                    embed=giveaway_error(lang, "notFound"), ephemeral=True
-                )
-                return
-            if not giveaway[7]:
-                await inter.response.send_message(
-                    embed=giveaway_error(lang, "notEnded"), ephemeral=True
-                )
-                return
-            winner_ids = self.draw(inter.guild, message_id, winners)
-            if not winner_ids:
-                await inter.response.send_message(
-                    embed=giveaway_error(lang, "noEntries"), ephemeral=True
-                )
-                return
-
-            mentions = ", ".join(f"<@{user_id}>" for user_id in winner_ids)
+        lang = get_language_file(inter.guild.preferred_locale)
+        giveaway = get_giveaway(inter.guild.id, message_id)
+        if not giveaway:
             await inter.response.send_message(
-                lang["Giveaway"]["reroll"].format(
-                    winners=mentions, prize=giveaway[4]
-                )
+                embed=giveaway_error(lang, "notFound"), ephemeral=True
             )
-            Log.log(
-                f"GIVEAWAY on {inter.guild.id} message {message_id} "
-                f"rerolled, winners: {winner_ids}"
+            return
+        if not giveaway[7]:
+            await inter.response.send_message(
+                embed=giveaway_error(lang, "notEnded"), ephemeral=True
             )
-        except Exception as e:
-            Log.error("Failed to execute /giveaway reroll")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+            return
+        winner_ids = self.draw(inter.guild, message_id, winners)
+        if not winner_ids:
+            await inter.response.send_message(
+                embed=giveaway_error(lang, "noEntries"), ephemeral=True
+            )
+            return
+
+        mentions = ", ".join(f"<@{user_id}>" for user_id in winner_ids)
+        await inter.response.send_message(
+            lang["Giveaway"]["reroll"].format(
+                winners=mentions, prize=giveaway[4]
+            )
+        )
+        Log.log(
+            f"GIVEAWAY on {inter.guild.id} message {message_id} "
+            f"rerolled, winners: {winner_ids}"
+        )
 
     @commands.Cog.listener()
     async def on_button_click(self, inter: MessageInter) -> None:

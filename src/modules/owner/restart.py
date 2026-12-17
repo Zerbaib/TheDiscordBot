@@ -6,7 +6,6 @@ import sys
 import disnake
 from disnake.ext import commands
 
-from src.utils.error import error_embed as error
 from src.utils.hints import Inter
 from src.utils.logger import Log
 
@@ -28,23 +27,17 @@ class Restart(commands.Cog):
     @commands.is_owner()
     async def restart(self, ctx: Inter) -> None:
         """Run /restart: restart the bot."""
-        try:
-            embed = disnake.Embed(
-                title="🔄 Restarting",
-                description="Restarting the bot...",
-                color=disnake.Color.green(),
-            )
+        embed = disnake.Embed(
+            title="🔄 Restarting",
+            description="Restarting the bot...",
+            color=disnake.Color.green(),
+        )
 
-            await ctx.send(embed=embed, ephemeral=True)
-            await self.bot.close()
+        await ctx.send(embed=embed, ephemeral=True)
+        await self.bot.close()
 
-            # Restart the bot
-            os.execv(sys.executable, ["python", *sys.argv])
-        except Exception as e:
-            Log.error("Failed to execute /restart")
-            Log.error(e)
-            await ctx.send(embed=error(e))
-            return
+        # Restart the bot
+        os.execv(sys.executable, ["python", *sys.argv])
 
 
 def setup(bot: commands.Bot) -> None:
