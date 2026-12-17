@@ -99,8 +99,9 @@ class Rank(commands.Cog):
         liaison_name = self.table_liaison.get(grade)
         if liaison_name:
             draw_grade(background, liaison_name, grade)
-        else:
-            Log.warn(f"Failed to get emoji id {grade}")
+        elif grade is not None:
+            # No grade yet (not enough XP) draws no icon, that is expected
+            Log.warn(f"No icon for the grade {grade}")
         background = draw_stats(background, name, level, xp)
         draw_progress(background, grade_progress(self.rank_grade, grade, xp))
         pfp = circle(Image.open(BytesIO(avatar)).convert("RGBA"), (125, 125))
