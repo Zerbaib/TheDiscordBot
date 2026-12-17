@@ -3,6 +3,7 @@
 import disnake
 from disnake.ext import commands
 
+from src.utils.economy import economy_lock
 from src.utils.hints import GuildInter
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
@@ -32,17 +33,17 @@ class Balance(commands.Cog):
         guild = ctx.guild
         presision = [f"userID = {user.id}", f"guildID = {guild.id}"]
 
-        if not Saver.fetch(self.data_table, presision):
-            data = {
-                "userID": user.id,
-                "guildID": guild.id,
-                "coins": 0,
-                "cooldown": 0,
-            }
-            Saver.save(self.data_table, data)
-            pass
-
-        user_bal = Saver.fetch(self.data_table, presision, "coins")[0][0]
+        async with economy_lock.hold((guild.id, user.id)):
+            if not await Saver.fetch(self.data_table, presision):
+                data = {
+                    "userID": user.id,
+                    "guildID": guild.id,
+                    "coins": 0,
+                    "cooldown": 0,
+                }
+                await Saver.save(self.data_table, data)
+            rows = await Saver.fetch(self.data_table, presision, "coins")
+        user_bal = rows[0][0]
 
         embed = disnake.Embed(
             title=lang["Economy"]["balance"]["title"],

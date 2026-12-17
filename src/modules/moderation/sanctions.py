@@ -295,7 +295,7 @@ class Sanctions(commands.Cog):
             inter.guild, ban.user, inter.author, "unban", reason
         )
         await inter.guild.unban(ban.user, reason=sanction.audit_reason)
-        Saver.execute(
+        await Saver.execute(
             "UPDATE sanctions SET active = 0 WHERE guildID = %s "
             "AND userID = %s AND type = 'tempban'",
             (inter.guild.id, ban.user.id),
@@ -307,7 +307,7 @@ class Sanctions(commands.Cog):
         """Unban the members whose ban is over."""
         try:
             rows = (
-                Saver.query(
+                await Saver.query(
                     "SELECT id, guildID, userID FROM sanctions "
                     "WHERE type = 'tempban' AND active = 1 AND expiresAt <= "
                     "%s",
@@ -316,7 +316,7 @@ class Sanctions(commands.Cog):
                 or []
             )
             for case_id, guild_id, user_id in rows:
-                Saver.execute(
+                await Saver.execute(
                     "UPDATE sanctions SET active = 0 WHERE id = %s", (case_id,)
                 )
                 guild = self.bot.get_guild(guild_id)
@@ -332,7 +332,7 @@ class Sanctions(commands.Cog):
                 except disnake.NotFound:
                     continue
                 sanction = Sanction(guild, user, guild.me, "unban", reason)
-                add_sanction(sanction)
+                await add_sanction(sanction)
                 await log_sanction(sanction)
                 Log.log(
                     f"UNBAN on {guild.id} user {user_id} "

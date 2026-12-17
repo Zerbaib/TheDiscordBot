@@ -7,6 +7,7 @@ import disnake
 from disnake.ext import commands
 
 from src.utils.casino import place_bet, set_balance
+from src.utils.economy import economy_lock
 from src.utils.hints import GuildInter, Lang
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
@@ -35,10 +36,11 @@ class Dice(commands.Cog):
     async def dice(self, ctx: GuildInter, bet: int) -> None:
         """Run /dice: roll a dice."""
         lang = get_language_file(ctx.guild.preferred_locale)
-        balance = await place_bet(ctx, lang, "dice", bet)
-        if balance is None:
-            return
-        await self.roll(ctx, lang, (bet, balance))
+        async with economy_lock.hold((ctx.guild.id, ctx.author.id)):
+            balance = await place_bet(ctx, lang, "dice", bet)
+            if balance is None:
+                return
+            await self.roll(ctx, lang, (bet, balance))
 
     async def roll(
         self,
@@ -60,7 +62,7 @@ class Dice(commands.Cog):
         dice1, dice2 = random.randint(1, 6), random.randint(1, 6)
         won = dice1 == dice2
         balance += bet * dice1 if won else -bet
-        set_balance(ctx, balance)
+        await set_balance(ctx, balance)
 
         outcome = texts["win" if won else "lose"]
         embed = disnake.Embed(

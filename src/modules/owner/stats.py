@@ -30,13 +30,13 @@ class Stats(commands.Cog):
         number_of_commands = f"``{len(self.bot.application_commands)}``"
 
         number_of_user_in_ranking_db = (
-            f"``{Saver.query('SELECT COUNT(*) FROM ranking')[0][0]}``"
+            f"``{(await Saver.query('SELECT COUNT(*) FROM ranking'))[0][0]}``"
         )
         number_of_users_in_economy_db = (
-            f"``{Saver.query('SELECT COUNT(*) FROM economy')[0][0]}``"
+            f"``{(await Saver.query('SELECT COUNT(*) FROM economy'))[0][0]}``"
         )
         number_of_guild_in_settings_db = (
-            f"``{Saver.query('SELECT COUNT(*) FROM guilds')[0][0]}``"
+            f"``{(await Saver.query('SELECT COUNT(*) FROM guilds'))[0][0]}``"
         )
 
         msg = (

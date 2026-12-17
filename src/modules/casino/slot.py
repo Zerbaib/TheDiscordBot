@@ -7,6 +7,7 @@ import disnake
 from disnake.ext import commands
 
 from src.utils.casino import place_bet, set_balance
+from src.utils.economy import economy_lock
 from src.utils.hints import GuildInter, Lang
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
@@ -45,10 +46,11 @@ class Slot(commands.Cog):
     async def slot(self, ctx: GuildInter, bet: int) -> None:
         """Run /slot: play a slot machine."""
         lang = get_language_file(ctx.guild.preferred_locale)
-        balance = await place_bet(ctx, lang, "slot", bet)
-        if balance is None:
-            return
-        await self.spin(ctx, lang, (bet, balance))
+        async with economy_lock.hold((ctx.guild.id, ctx.author.id)):
+            balance = await place_bet(ctx, lang, "slot", bet)
+            if balance is None:
+                return
+            await self.spin(ctx, lang, (bet, balance))
 
     async def spin(
         self,
@@ -70,7 +72,7 @@ class Slot(commands.Cog):
         slots = [random.choice(SLOT_EMOJIS) for _ in range(3)]
         multiplier = multiplier_of(slots)
         balance += bet * multiplier - bet
-        set_balance(ctx, balance)
+        await set_balance(ctx, balance)
         message = (
             texts["win"].format(win=bet * multiplier)
             if multiplier

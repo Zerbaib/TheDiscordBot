@@ -1,9 +1,16 @@
-"""Read and change the config of a guild."""
+"""Read and change the config of a guild.
+
+The config is read for many events (each log, each voice join...): it is
+kept in a cache, emptied by the saver on every write to the guilds table.
+"""
 
 import disnake
+import mysql.connector
 
+from src.utils.cache import TableCache
 from src.utils.hints import Lang
-from src.utils.saver import Saver
+from src.utils.logger import Log
+from src.utils.saver import Saver, run_async
 
 # Columns of the guilds table that /set can change, with their kind
 settings = {
@@ -16,13 +23,19 @@ settings = {
     "support_role": "role",
 }
 
+GuildConfig = dict[str, int | None]
 
-def ensure_config(guild_id: int) -> None:
+_cache: TableCache[int, GuildConfig] = TableCache("guilds")
+
+
+async def ensure_config(guild_id: int) -> None:
     """Create the config row of the guild if it does not exist."""
-    if not Saver.query(
+    if not await Saver.query(
         "SELECT 1 FROM guilds WHERE guild_id = %s", (guild_id,)
     ):
-        Saver.execute("INSERT INTO guilds (guild_id) VALUES (%s)", (guild_id,))
+        await Saver.execute(
+            "INSERT INTO guilds (guild_id) VALUES (%s)", (guild_id,)
+        )
 
 
 def text_channel(
@@ -33,38 +46,49 @@ def text_channel(
     return channel if isinstance(channel, disnake.TextChannel) else None
 
 
-def get_config(guild_id: int) -> dict[str, int | None]:
+async def get_config(guild_id: int) -> GuildConfig:
     """Get the config of a guild.
 
     Returns:
         dict: {column: value} for every column of settings
-            (missing values are None)
+            (missing values are None, all of them on a database error)
     """
-    columns = ", ".join(settings)
-    rows = Saver.query(
-        f"SELECT {columns} FROM guilds WHERE guild_id = %s", (guild_id,)
-    )
-    values = rows[0] if rows else [None] * len(settings)
-    return {
-        key: (value or None)
-        for key, value in zip(settings, values, strict=False)
-    }
+
+    async def load() -> GuildConfig:
+        columns = ", ".join(settings)
+        rows, _ = await run_async(
+            f"SELECT {columns} FROM guilds WHERE guild_id = %s", (guild_id,)
+        )
+        values = rows[0] if rows else [None] * len(settings)
+        return {
+            key: (value or None)
+            for key, value in zip(settings, values, strict=False)
+        }
+
+    try:
+        # A copy: the callers must not change the cached dict
+        return dict(await _cache.get(guild_id, load))
+    except mysql.connector.Error as e:
+        # Not cached: the next call tries again
+        Log.error("Failed to read the guild config")
+        Log.error(e)
+        return dict.fromkeys(settings)
 
 
-def set_config(guild_id: int, key: str, value: int | None) -> None:
+async def set_config(guild_id: int, key: str, value: int | None) -> None:
     """Change one setting of a guild (value None = unset)."""
     if key not in settings:
         raise KeyError(key)
-    ensure_config(guild_id)
-    Saver.execute(
+    await ensure_config(guild_id)
+    await Saver.execute(
         f"UPDATE guilds SET {key} = %s WHERE guild_id = %s", (value, guild_id)
     )
 
 
-def format_config(guild: disnake.Guild, lang: Lang) -> str:
+async def format_config(guild: disnake.Guild, lang: Lang) -> str:
     """Build the lines describing the config of a guild."""
     texts = lang["Config"]
-    config = get_config(guild.id)
+    config = await get_config(guild.id)
     lines: list[str] = []
     for key, kind in settings.items():
         target = None

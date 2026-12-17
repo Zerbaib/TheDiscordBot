@@ -99,7 +99,7 @@ class TicketClose(commands.Cog):
         channel, guild = closing.channel, closing.channel.guild
         lang = get_language_file(guild.preferred_locale)
         # Closed first so that a second click on the button finds no ticket
-        Saver.execute(
+        await Saver.execute(
             "UPDATE tickets SET open = 0, closedAt = %s, closedBy = %s, "
             "closeReason = %s WHERE id = %s",
             (
@@ -118,7 +118,7 @@ class TicketClose(commands.Cog):
                     f"TICKET on {guild.id} #{closing.number}: "
                     f"can't DM the transcript to {target.id}"
                 )
-        log_channel = get_log_channel(guild)
+        log_channel = await get_log_channel(guild)
         if log_channel and not await send_copy(
             log_channel, summary, transcript, file_name
         ):
@@ -146,7 +146,7 @@ class TicketClose(commands.Cog):
         """
         channel, author = inter.channel, inter.author
         ticket = (
-            get_open_ticket(channel.id)
+            await get_open_ticket(channel.id)
             if isinstance(channel, disnake.TextChannel)
             else None
         )
@@ -154,7 +154,7 @@ class TicketClose(commands.Cog):
             key = "notTicket"
         elif isinstance(author, disnake.Member) and (
             author.id == ticket[4]
-            or is_staff(author, get_config(channel.guild.id))
+            or is_staff(author, await get_config(channel.guild.id))
         ):
             return channel, author, ticket
         else:
@@ -224,7 +224,7 @@ class TicketClose(commands.Cog):
         self, channel: disnake.abc.GuildChannel
     ) -> None:
         """Close in the database a ticket whose channel was deleted by hand."""
-        Saver.execute(
+        await Saver.execute(
             "UPDATE tickets SET open = 0, closedAt = %s "
             "WHERE channelID = %s AND open = 1",
             (int(time.time()), channel.id),
