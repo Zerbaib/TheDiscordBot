@@ -9,12 +9,13 @@ A multipurpose Discord bot written in Python with [disnake](https://github.com/D
 | Moderation | `/warn` `/warnings` `/delwarn` `/clearwarns` `/timeout` `/untimeout` `/kick` `/softban` `/ban` (temporary or permanent) `/unban` `/purge` |
 | Auto-sanctions | `/autosanction add\|remove\|list`: timeout, kick, temporary ban or ban once a member reaches a number of warnings |
 | Tickets | `/ticket setup`, `/ticket panel`, `/ticket type add\|remove\|list`: a panel with one button per ticket type, numbered tickets, closing with a reason and a transcript sent to the author and the logs |
-| Configuration | `/set welcome\|leave\|logs\|voice\|support\|reset`, `/show` (administrators) |
+| Configuration | `/set welcome\|leave\|logs\|voice\|support\|suggestions\|reset`, `/show` (administrators) |
 | Logs | Message edits and deletions, members joining and leaving (with a welcome banner), bans, roles, channels... in the logs channel |
 | Levels | XP from messages and voice, `/rank` card, `/leaderboard` |
 | Economy | `/balance` `/baltop` `/daily` `/weekly` `/earn` `/pay` |
 | Casino | `/caster` (roulette), `/dice`, `/slot` |
 | Community | `/giveaway start\|end\|reroll`, `/poll`, temporary voice channels |
+| Suggestions | `/suggest` or a plain message in the suggestion channel (`/set suggestions`): an embed with 👍/👎 vote buttons and a discussion thread. Staff answer with `/suggestion accept\|deny\|consider\|reopen`, the author gets a DM |
 | Information | `/help` `/botinfo` `/serverinfo` `/userinfo` `/profile nickname` `/ping` `/joke` |
 | Owner | `/stats` `/serverlist` `/inviteget` `/query` `/restart` `/stop` |
 
