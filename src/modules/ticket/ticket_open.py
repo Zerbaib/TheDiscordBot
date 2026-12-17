@@ -5,7 +5,7 @@ import time
 import disnake
 from disnake.ext import commands
 
-from src.utils.error import error_embed as error
+from src.utils.error import error_embed, report_error
 from src.utils.guildconfig import get_config
 from src.utils.hints import Lang, MessageInter, Row
 from src.utils.lang import get_language_file
@@ -123,16 +123,14 @@ class TicketOpen(commands.Cog):
         )
         existing = open_channel(guild, inter.author.id)
         if not isinstance(category, disnake.CategoryChannel):
-            error_embed = ticket_error(lang, "notConfigured")
+            embed = ticket_error(lang, "notConfigured")
         elif type_name is None:
-            error_embed = ticket_error(lang, "typeGone")
+            embed = ticket_error(lang, "typeGone")
         elif existing:
-            error_embed = ticket_error(
-                lang, "alreadyOpen", channel=existing.mention
-            )
+            embed = ticket_error(lang, "alreadyOpen", channel=existing.mention)
         else:
             return category, type_name
-        await inter.response.send_message(embed=error_embed, ephemeral=True)
+        await inter.response.send_message(embed=embed, ephemeral=True)
         return None
 
     async def open_ticket(self, inter: MessageInter, type_id: int) -> None:
@@ -210,9 +208,9 @@ class TicketOpen(commands.Cog):
             type_id = int(custom_id[len(OPEN_PREFIX) :] or 0)
             await self.open_ticket(inter, type_id)
         except Exception as e:
-            Log.error("Failed to open a ticket")
-            Log.error(e)
-            await inter.send(embed=error(e), ephemeral=True)
+            code = report_error("ticket opening", e)
+            lang = get_language_file(inter.locale)
+            await inter.send(embed=error_embed(lang, code), ephemeral=True)
 
 
 def setup(bot: commands.Bot) -> None:
