@@ -8,8 +8,10 @@ from src.data import var
 from src.data.var import EMOJIS_ID, Color, data, files, folders
 from src.utils.logger import Log
 
-# Keys whose default value is a valid setting (logLevel "-" disables logs)
-optional_keys = ["logLevel"]
+# Keys whose default value is a valid setting (logLevel "-" disables logs,
+# logPassword "-" keeps the live log server on this machine). They may also
+# be missing: older config files do not have them
+optional_keys = ["logLevel", "logPort", "logPassword"]
 
 
 def config_exit(lines: list[str]) -> None:
@@ -63,8 +65,8 @@ class Creator:
         missing_or_default_keys = [
             key
             for key, default_value in data.items()
-            if key not in data_conf
-            or (data_conf[key] == default_value and key not in optional_keys)
+            if key not in optional_keys
+            and (key not in data_conf or data_conf[key] == default_value)
         ]
         if missing_or_default_keys:
             config_exit(
@@ -94,6 +96,7 @@ class Creator:
                 "  - token, prefix, ownerId",
                 "  - dbUser, dbPass, dbHost, dbPort, dbName",
                 "  - logLevel (all, info, warn, error, sql or - for none)",
+                "  - logPassword (optional: live logs from another machine)",
                 "Then restart the bot.",
             ]
         )
