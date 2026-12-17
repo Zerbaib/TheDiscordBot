@@ -300,3 +300,36 @@ async def apply_auto_sanction(
         f"after {warns} warns (case {sanction.case_id})"
     )
     return sanction
+
+
+async def record_manual_sanction(
+    guild: disnake.Guild,
+    user: disnake.User | disnake.Member,
+    entry: disnake.AuditLogEntry,
+    action: str,
+    seconds: int | None = None,
+) -> Sanction | None:
+    """Save and log a sanction given without the bot (Discord menus).
+
+    The moderator comes from the audit log entry, so these sanctions
+    appear in /warnings and in the log channel like the ones given by
+    the commands.
+
+    Returns:
+        Sanction: the saved sanction, None if the moderator is unknown
+    """
+    moderator = entry.user
+    if not isinstance(moderator, (disnake.User, disnake.Member)):
+        moderator = guild.get_member(moderator.id) if moderator else None
+    if moderator is None:
+        return None
+    lang = get_language_file(guild.preferred_locale)
+    reason = entry.reason or lang["Moderation"]["noReason"]
+    sanction = Sanction(guild, user, moderator, action, reason, seconds)
+    await add_sanction(sanction)
+    await log_sanction(sanction)
+    Log.log(
+        f"MANUAL {action.upper()} on {guild.id} user {user.id} "
+        f"by {moderator.id} (case {sanction.case_id})"
+    )
+    return sanction
