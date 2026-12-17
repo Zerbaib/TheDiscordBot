@@ -10,6 +10,7 @@ import disnake
 from disnake.ext import commands, tasks
 
 from src.data.var import RATE_LIMIT_XP_DAILY, files, get_rank_info_config
+from src.utils.locks import KeyedLock
 from src.utils.logger import Log
 from src.utils.saver import Saver
 
@@ -52,6 +53,8 @@ class SysRank(commands.Cog):
         self.data_tables = "ranking"
         self.table_liaison = get_rank_info_config("liaison")
         self.rank_grade = get_rank_info_config("grade")
+        # Each XP change reads then writes the row of the member
+        self.locks = KeyedLock()
 
     def cog_unload(self) -> None:
         """Stop the daily reset."""
@@ -64,14 +67,16 @@ class SysRank(commands.Cog):
         if not self.reset_rate_daly.is_running():
             self.reset_rate_daly.start()
 
-    def get_account(self, member: disnake.Member) -> tuple[int, int, int]:
+    async def get_account(
+        self, member: disnake.Member
+    ) -> tuple[int, int, int]:
         """Get (xp, level, rate) of a member, create the account if needed."""
         presision = where(member.guild.id, member.id)
-        rows = Saver.fetch(
+        rows = await Saver.fetch(
             self.data_tables, presision, ["xp", "level", "rate"]
         )
         if not rows:
-            Saver.save(
+            await Saver.save(
                 self.data_tables,
                 {
                     "guildID": member.guild.id,
@@ -113,10 +118,12 @@ class SysRank(commands.Cog):
         """Save and announce a new grade."""
         grade = self.grade_of(xp)
         presision = where(member.guild.id, member.id)
-        old_grade = Saver.fetch(self.data_tables, presision, "grade")[0][0]
-        if not grade or grade == old_grade:
-            return
-        Saver.update(self.data_tables, presision, {"grade": grade})
+        async with self.locks.hold((member.guild.id, member.id)):
+            rows = await Saver.fetch(self.data_tables, presision, "grade")
+            old_grade = rows[0][0]
+            if not grade or grade == old_grade:
+                return
+            await Saver.update(self.data_tables, presision, {"grade": grade})
         await channel.send(
             f"Congratulations {member.mention} :fire:, you have been promoted "
             f"to grade **{grade}** {self.grade_emoji(grade)} !"
@@ -126,20 +133,23 @@ class SysRank(commands.Cog):
             f"{old_grade} -> {grade}"
         )
 
-    def add_xp(self, member: disnake.Member, amount: int) -> int | None:
+    async def add_xp(self, member: disnake.Member, amount: int) -> int | None:
         """Give XP within the daily limit.
 
         Returns:
             int: the new XP, None if the daily limit is reached
         """
-        xp, _, rate = self.get_account(member)
         presision = where(member.guild.id, member.id)
-        if rate <= 0:
-            return None
-        new_rate = max(rate - amount, 0)
-        Saver.update(
-            self.data_tables, presision, {"rate": new_rate, "xp": xp + amount}
-        )
+        async with self.locks.hold((member.guild.id, member.id)):
+            xp, _, rate = await self.get_account(member)
+            if rate <= 0:
+                return None
+            new_rate = max(rate - amount, 0)
+            await Saver.update(
+                self.data_tables,
+                presision,
+                {"rate": new_rate, "xp": xp + amount},
+            )
         if new_rate == 0:
             Log.log(
                 f"RATE LIMIT on {member.guild.id} user {member.id} [+] "
@@ -148,12 +158,16 @@ class SysRank(commands.Cog):
         Log.log(f"XP on {member.guild.id} user {member.id} [+] {amount}")
         return xp + amount
 
-    def check_level(self, member: disnake.Member, xp: int) -> None:
+    async def check_level(self, member: disnake.Member, xp: int) -> None:
         """Pass to the next level if the member has enough XP."""
-        _, level, _ = self.get_account(member)
-        if xp > next_level_xp(level):
+        async with self.locks.hold((member.guild.id, member.id)):
+            _, level, _ = await self.get_account(member)
+            if xp <= next_level_xp(level):
+                return
             presision = where(member.guild.id, member.id)
-            Saver.update(self.data_tables, presision, {"level": level + 1})
+            await Saver.update(
+                self.data_tables, presision, {"level": level + 1}
+            )
             Log.log(
                 f"LEVEL on {member.guild.id} user {member.id} [+] "
                 f"{level} -> {level + 1}"
@@ -175,7 +189,7 @@ class SysRank(commands.Cog):
                 await asyncio.sleep(VOICE_DELAY)
                 if not member.voice or not member.voice.channel:
                     return
-                new_xp = self.add_xp(member, VOICE_XP)
+                new_xp = await self.add_xp(member, VOICE_XP)
                 if new_xp is None:
                     return
                 await self.check_grade(member, new_xp, member.voice.channel)
@@ -186,18 +200,30 @@ class SysRank(commands.Cog):
     @tasks.loop(time=RESET_TIME)
     async def reset_rate_daly(self) -> None:
         """Reset the daily XP limit and decay XP."""
-        rows = Saver.query("SELECT guildID, userID, xp FROM ranking") or []
-        for guild_id, user_id, xp in rows:
-            new_xp = decayed_xp(xp or 0)
-            changes: dict[str, int | str] = {
-                "xp": new_xp,
-                "rate": RATE_LIMIT_XP_DAILY,
-            }
-            grade = self.grade_of(new_xp)
-            if grade:
-                changes["grade"] = grade
-            Saver.update(self.data_tables, where(guild_id, user_id), changes)
+        members = await Saver.query(
+            "SELECT DISTINCT guildID, userID FROM ranking"
+        )
+        for guild_id, user_id in members:
+            # Read again under the lock: XP won since the first read counts
+            async with self.locks.hold((guild_id, user_id)):
+                await self.reset_member(guild_id, user_id)
         Log.log("RATE LIMIT RESET")
+
+    async def reset_member(self, guild_id: int, user_id: int) -> None:
+        """Reset the daily XP limit of a member and decay their XP."""
+        presision = where(guild_id, user_id)
+        rows = await Saver.fetch(self.data_tables, presision, "xp")
+        if not rows:
+            return
+        new_xp = decayed_xp(rows[0][0] or 0)
+        changes: dict[str, int | str] = {
+            "xp": new_xp,
+            "rate": RATE_LIMIT_XP_DAILY,
+        }
+        grade = self.grade_of(new_xp)
+        if grade:
+            changes["grade"] = grade
+        await Saver.update(self.data_tables, presision, changes)
 
     @commands.Cog.listener()
     async def on_message(self, message: disnake.Message) -> None:
@@ -207,11 +233,11 @@ class SysRank(commands.Cog):
         if member.bot or not isinstance(member, disnake.Member):
             return
         try:
-            new_xp = self.add_xp(member, random.randint(*MESSAGE_XP))
+            new_xp = await self.add_xp(member, random.randint(*MESSAGE_XP))
             if new_xp is None:
                 return
             await self.check_grade(member, new_xp, message.channel)
-            self.check_level(member, new_xp)
+            await self.check_level(member, new_xp)
         except (disnake.HTTPException, TypeError) as e:
             Log.warn("Failed to update user xp")
             Log.warn(e)

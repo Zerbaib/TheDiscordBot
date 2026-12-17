@@ -14,22 +14,22 @@ from src.utils.saver import Saver
 from src.utils.ticket import CLOSE_ID, OPEN_PREFIX, ticket_error
 
 
-def ticket_type(guild_id: int, type_id: int, default: str) -> str | None:
+async def ticket_type(guild_id: int, type_id: int, default: str) -> str | None:
     """Name of a ticket type, None if it was deleted."""
     if not type_id:
         return default
-    rows = Saver.query(
+    rows = await Saver.query(
         "SELECT name FROM ticket_types WHERE id = %s AND guildID = %s",
         (type_id, guild_id),
     )
     return rows[0][0] if rows else None
 
 
-def open_channel(
+async def open_channel(
     guild: disnake.Guild, user_id: int
 ) -> disnake.abc.GuildChannel | None:
     """Channel of the ticket already opened by a member, if any."""
-    rows = Saver.query(
+    rows = await Saver.query(
         "SELECT channelID FROM tickets "
         "WHERE guildID = %s AND ownerID = %s AND open = 1",
         (guild.id, user_id),
@@ -39,7 +39,7 @@ def open_channel(
         if channel:
             return channel
         # The channel was deleted while the bot was offline
-        Saver.execute(
+        await Saver.execute(
             "UPDATE tickets SET open = 0, closedAt = %s WHERE channelID = %s",
             (int(time.time()), channel_id),
         )
@@ -116,12 +116,12 @@ class TicketOpen(commands.Cog):
         if not guild:
             return None
         category = guild.get_channel(
-            get_config(guild.id)["ticket_category"] or 0
+            (await get_config(guild.id))["ticket_category"] or 0
         )
-        type_name = ticket_type(
+        type_name = await ticket_type(
             guild.id, type_id, lang["Ticket"]["panel"]["defaultButton"]
         )
-        existing = open_channel(guild, inter.author.id)
+        existing = await open_channel(guild, inter.author.id)
         if not isinstance(category, disnake.CategoryChannel):
             error_embed = ticket_error(lang, "notConfigured")
         elif type_name is None:
@@ -148,13 +148,15 @@ class TicketOpen(commands.Cog):
         category, type_name = request
         await inter.response.defer(ephemeral=True)
 
-        number = Saver.query(
-            "SELECT COALESCE(MAX(number), 0) + 1 FROM tickets "
-            "WHERE guildID = %s",
-            (guild.id,),
+        number = (
+            await Saver.query(
+                "SELECT COALESCE(MAX(number), 0) + 1 FROM tickets "
+                "WHERE guildID = %s",
+                (guild.id,),
+            )
         )[0][0]
         support_role = guild.get_role(
-            get_config(guild.id)["support_role"] or 0
+            (await get_config(guild.id))["support_role"] or 0
         )
         channel = await guild.create_text_channel(
             name=f"ticket-{number:04d}",
@@ -165,7 +167,7 @@ class TicketOpen(commands.Cog):
             ),
             reason=f"Ticket #{number:04d} ({user})",
         )
-        Saver.execute(
+        await Saver.execute(
             "INSERT INTO tickets (guildID, number, channelID, ownerID, "
             "typeName, createdAt) VALUES (%s, %s, %s, %s, %s, %s)",
             (

@@ -1,7 +1,19 @@
-"""Database access."""
+"""Database access.
 
+The cogs call the async methods of Saver: each query runs in one of the
+POOL_SIZE threads of the database executor, with a connection taken from a
+pool, so a slow query never blocks the event loop of the bot. The executor
+has as many threads as the pool has connections: a query waits for a free
+thread instead of failing on an exhausted pool.
+
+The sync run() is for the startup only, before the event loop runs.
+"""
+
+import asyncio
+import functools
 import json
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -10,10 +22,11 @@ from mysql.connector.abstracts import (
     MySQLConnectionAbstract,
     MySQLCursorAbstract,
 )
-from mysql.connector.pooling import PooledMySQLConnection
+from mysql.connector.pooling import MySQLConnectionPool, PooledMySQLConnection
 from tabulate import tabulate
 
 from src.data.var import files
+from src.utils import cache
 from src.utils.hints import Row
 from src.utils.logger import Log
 from src.utils.migrations import MigrationError, migrate
@@ -27,6 +40,25 @@ DB_PASS = config["dbPass"]
 DB_HOST = config["dbHost"]
 DB_PORT = int(config["dbPort"])
 DB_NAME = config["dbName"]
+
+# Connections kept open, and threads running the queries
+POOL_SIZE = 5
+
+_executor = ThreadPoolExecutor(POOL_SIZE, thread_name_prefix="db")
+
+
+@functools.cache
+def get_pool() -> MySQLConnectionPool:
+    """Create the connection pool on the first query."""
+    return MySQLConnectionPool(
+        pool_name="bot",
+        pool_size=POOL_SIZE,
+        user=DB_USER,
+        password=DB_PASS,
+        host=DB_HOST,
+        port=DB_PORT,
+        database=DB_NAME,
+    )
 
 
 def display_table(tables: list[dict[str, Any]]) -> None:
@@ -76,22 +108,43 @@ def where(presision: list[str]) -> str:
 
 
 def run(query: str, params: Row | None = None) -> tuple[list[Any], int | None]:
-    """Run and commit a query.
+    """Run and commit a query, blocking until it is done.
 
     Returns:
         tuple: (rows, id of the inserted row)
     """
-    cur, conn = connect_db()
+    # Pool connections check they are alive and reconnect if needed
+    conn = get_pool().get_connection()
     try:
+        cur = conn.cursor()
         cur.execute(query, params or ())
         # description is set only for the queries that return rows
-        rows = cur.fetchall() if cur.description is not None else []
+        rows: list[Any] = cur.fetchall() if cur.description is not None else []
         conn.commit()
         last_id = cur.lastrowid
+        cur.close()
     finally:
+        # Gives the connection back to the pool
         conn.close()
     Log.sql(f"{query} {params}" if params else query)
     return rows, last_id
+
+
+async def run_async(
+    query: str, params: Row | None = None
+) -> tuple[list[Any], int | None]:
+    """Run and commit a query in the database threads.
+
+    The caches of the tables a write names are emptied once it is done,
+    even if it failed (it may have changed some rows).
+    """
+    loop = asyncio.get_running_loop()
+    try:
+        return await loop.run_in_executor(
+            _executor, functools.partial(run, query, params)
+        )
+    finally:
+        cache.invalidate(query)
 
 
 class Saver:
@@ -125,7 +178,7 @@ class Saver:
         return table_data
 
     @staticmethod
-    def fetch(
+    async def fetch(
         data_table: str,
         presision: list[str],
         data_fetch: str | list[str] = "*",
@@ -144,14 +197,14 @@ class Saver:
             data_fetch = ", ".join(data_fetch)
         query = f"SELECT {data_fetch} FROM {data_table}{where(presision)}"
         try:
-            return run(query)[0]
+            return (await run_async(query))[0]
         except mysql.connector.Error as e:
             Log.error("Failed to fetch data")
             Log.error(e)
             return []
 
     @staticmethod
-    def save(data_table: str, data: dict[str, Any]) -> None:
+    async def save(data_table: str, data: dict[str, Any]) -> None:
         """Save data to the database.
 
         Args:
@@ -161,13 +214,15 @@ class Saver:
         columns = ", ".join(data)
         values = ", ".join(str(value) for value in data.values())
         try:
-            run(f"INSERT INTO {data_table} ({columns}) VALUES ({values})")
+            await run_async(
+                f"INSERT INTO {data_table} ({columns}) VALUES ({values})"
+            )
         except mysql.connector.Error as e:
             Log.error("Failed to save data")
             Log.error(e)
 
     @staticmethod
-    def update(
+    async def update(
         data_table: str, presision: list[str], data: dict[str, Any]
     ) -> None:
         """Update data in the database.
@@ -184,13 +239,15 @@ class Saver:
             for key, value in data.items()
         )
         try:
-            run(f"UPDATE {data_table} SET {changes}{where(presision)}")
+            await run_async(
+                f"UPDATE {data_table} SET {changes}{where(presision)}"
+            )
         except mysql.connector.Error as e:
             Log.error("Failed to update data")
             Log.error(e)
 
     @staticmethod
-    def query(query: str, params: Row | None = None) -> list[Row]:
+    async def query(query: str, params: Row | None = None) -> list[Row]:
         """Execute a query.
 
         Args:
@@ -201,14 +258,14 @@ class Saver:
             list: The rows, empty without result or on failure
         """
         try:
-            return run(query, params)[0]
+            return (await run_async(query, params))[0]
         except mysql.connector.Error as e:
             Log.error("Failed to execute query")
             Log.error(e)
             return []
 
     @staticmethod
-    def execute(query: str, params: Row | None = None) -> int | None:
+    async def execute(query: str, params: Row | None = None) -> int | None:
         """Execute a write query (INSERT/UPDATE/DELETE).
 
         Args:
@@ -219,7 +276,7 @@ class Saver:
             int: The id of the inserted row, None on failure
         """
         try:
-            return run(query, params)[1]
+            return (await run_async(query, params))[1]
         except mysql.connector.Error as e:
             Log.error("Failed to execute query")
             Log.error(e)

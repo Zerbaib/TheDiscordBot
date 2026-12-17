@@ -8,7 +8,7 @@ from datetime import timedelta
 import disnake
 
 from src.utils.duration import format_duration
-from src.utils.guildconfig import text_channel
+from src.utils.guildconfig import get_config, text_channel
 from src.utils.hints import GuildInter, Lang
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
@@ -30,7 +30,7 @@ AUTO_ACTIONS = ("timeout", "kick", "tempban", "ban")
 MAX_TIMEOUT = 28 * 24 * 60 * 60
 
 
-def get_log_channel(guild: disnake.Guild) -> disnake.TextChannel | None:
+async def get_log_channel(guild: disnake.Guild) -> disnake.TextChannel | None:
     """Get the log channel configured with /set log_channel.
 
     Args:
@@ -39,10 +39,8 @@ def get_log_channel(guild: disnake.Guild) -> disnake.TextChannel | None:
     Returns:
         disnake.TextChannel: the log channel, None if not configured
     """
-    rows = Saver.query(
-        "SELECT log_channel FROM guilds WHERE guild_id = %s", (guild.id,)
-    )
-    return text_channel(guild, rows[0][0] if rows else None)
+    config = await get_config(guild.id)
+    return text_channel(guild, config["log_channel"])
 
 
 async def send_log(guild: disnake.Guild, embed: disnake.Embed) -> None:
@@ -52,7 +50,7 @@ async def send_log(guild: disnake.Guild, embed: disnake.Embed) -> None:
         guild (disnake.Guild): the guild
         embed (disnake.Embed): the embed to send
     """
-    channel = get_log_channel(guild)
+    channel = await get_log_channel(guild)
     if not channel:
         return
     try:
@@ -91,13 +89,13 @@ class Sanction:
         return f"{self.moderator}: {self.reason}"
 
 
-def add_sanction(sanction: Sanction) -> int | None:
+async def add_sanction(sanction: Sanction) -> int | None:
     """Save a sanction in the database and store its case id.
 
     Returns:
         int: the case id
     """
-    sanction.case_id = Saver.execute(
+    sanction.case_id = await Saver.execute(
         "INSERT INTO sanctions (guildID, userID, moderatorID, type, reason, "
         "createdAt, expiresAt) VALUES (%s, %s, %s, %s, %s, %s, %s)",
         (
@@ -197,7 +195,7 @@ async def finish_sanction(
     sanction: Sanction,
 ) -> None:
     """Save, confirm and log a sanction given by a command."""
-    add_sanction(sanction)
+    await add_sanction(sanction)
     await inter.edit_original_response(embed=mod_success(lang, sanction))
     await log_sanction(sanction)
     Log.log(
@@ -234,11 +232,11 @@ def check_target(
     return "botHierarchy" if member.top_role >= guild.me.top_role else None
 
 
-def count_warns(
+async def count_warns(
     guild: disnake.Guild, user: disnake.User | disnake.Member
 ) -> int:
     """Count the warns of a member still in the history."""
-    rows = Saver.query(
+    rows = await Saver.query(
         "SELECT COUNT(*) FROM sanctions "
         "WHERE guildID = %s AND userID = %s AND type = 'warn'",
         (guild.id, user.id),
@@ -275,8 +273,8 @@ async def apply_auto_sanction(
     Returns:
         Sanction: the applied sanction, None if no rule matched
     """
-    warns = count_warns(guild, member)
-    rows = Saver.query(
+    warns = await count_warns(guild, member)
+    rows = await Saver.query(
         "SELECT action, duration FROM auto_sanctions "
         "WHERE guildID = %s AND warns = %s",
         (guild.id, warns),
@@ -295,7 +293,7 @@ async def apply_auto_sanction(
     reason = lang["Moderation"]["autoReason"].format(count=warns)
     sanction = Sanction(guild, member, guild.me, action, reason, seconds)
     await punish(sanction, member)
-    add_sanction(sanction)
+    await add_sanction(sanction)
     await log_sanction(sanction)
     Log.log(
         f"AUTOSANCTION {action.upper()} on {guild.id} user {member.id} "

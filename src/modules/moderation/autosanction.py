@@ -82,13 +82,15 @@ class AutoSanction(commands.Cog):
                 )
                 return
 
-        exists = Saver.query(
+        exists = await Saver.query(
             "SELECT 1 FROM auto_sanctions WHERE guildID = %s AND warns = %s",
             (inter.guild.id, warns),
         )
-        count = Saver.query(
-            "SELECT COUNT(*) FROM auto_sanctions WHERE guildID = %s",
-            (inter.guild.id,),
+        count = (
+            await Saver.query(
+                "SELECT COUNT(*) FROM auto_sanctions WHERE guildID = %s",
+                (inter.guild.id,),
+            )
         )[0][0]
         if not exists and count >= MAX_RULES:
             await inter.response.send_message(
@@ -96,7 +98,7 @@ class AutoSanction(commands.Cog):
             )
             return
 
-        Saver.execute(
+        await Saver.execute(
             "REPLACE INTO auto_sanctions (guildID, warns, action, "
             "duration) VALUES (%s, %s, %s, %s)",
             (inter.guild.id, warns, action, seconds),
@@ -127,7 +129,7 @@ class AutoSanction(commands.Cog):
     ) -> None:
         """Run /autosanction remove: remove an auto-sanction rule."""
         texts = get_language_file(inter.guild.preferred_locale)["AutoSanction"]
-        if not Saver.query(
+        if not await Saver.query(
             "SELECT 1 FROM auto_sanctions WHERE guildID = %s AND warns = %s",
             (inter.guild.id, warns),
         ):
@@ -135,7 +137,7 @@ class AutoSanction(commands.Cog):
                 texts["notFound"].format(warns=warns), ephemeral=True
             )
             return
-        Saver.execute(
+        await Saver.execute(
             "DELETE FROM auto_sanctions WHERE guildID = %s AND warns = %s",
             (inter.guild.id, warns),
         )
@@ -151,7 +153,7 @@ class AutoSanction(commands.Cog):
         lang = get_language_file(inter.guild.preferred_locale)
         texts = lang["AutoSanction"]
         rows = (
-            Saver.query(
+            await Saver.query(
                 "SELECT warns, action, duration FROM auto_sanctions "
                 "WHERE guildID = %s ORDER BY warns",
                 (inter.guild.id,),

@@ -7,6 +7,7 @@ import disnake
 from disnake.ext import commands
 
 from src.utils.casino import place_bet, set_balance
+from src.utils.economy import economy_lock
 from src.utils.hints import GuildInter, Lang
 from src.utils.lang import get_language_file
 from src.utils.logger import Log
@@ -67,10 +68,11 @@ class Caster(commands.Cog):
             embed.add_field(name="\u200b", value=", ".join(CHOICES))
             await inter.send(embed=embed, ephemeral=True)
             return
-        balance = await place_bet(inter, lang, "casters", bet)
-        if balance is None:
-            return
-        await self.spin(inter, lang, choice, (bet, balance))
+        async with economy_lock.hold((inter.guild.id, inter.author.id)):
+            balance = await place_bet(inter, lang, "casters", bet)
+            if balance is None:
+                return
+            await self.spin(inter, lang, choice, (bet, balance))
 
     async def spin(
         self,
@@ -94,7 +96,7 @@ class Caster(commands.Cog):
         cases, multiplier = winning_cases(choice)
         won = result in cases
         balance += bet * multiplier - bet if won else -bet
-        set_balance(inter, balance)
+        await set_balance(inter, balance)
 
         outcome = texts["win" if won else "lose"]
         embed = disnake.Embed(

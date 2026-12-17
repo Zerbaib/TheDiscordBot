@@ -63,9 +63,9 @@ class TicketAdmin(commands.Cog):
         """Run /ticket setup: configure the tickets and send the panel."""
         lang = get_language_file(inter.guild.preferred_locale)
         await inter.response.defer(ephemeral=True)
-        set_config(inter.guild.id, "ticket_category", category.id)
+        await set_config(inter.guild.id, "ticket_category", category.id)
         if support_role:
-            set_config(inter.guild.id, "support_role", support_role.id)
+            await set_config(inter.guild.id, "support_role", support_role.id)
         message = await send_panel(inter.guild, channel, lang)
         await inter.edit_original_response(
             content=lang["Ticket"]["setupDone"].format(
@@ -90,7 +90,7 @@ class TicketAdmin(commands.Cog):
     ) -> None:
         """Run /ticket panel: send the ticket panel again."""
         lang = get_language_file(inter.guild.preferred_locale)
-        config = get_config(inter.guild.id)
+        config = await get_config(inter.guild.id)
         channel = channel or inter.guild.get_channel(
             config["ticket_panel_channel"] or 0
         )
@@ -139,7 +139,7 @@ class TicketAdmin(commands.Cog):
                 embed=ticket_error(lang, "invalidEmoji"), ephemeral=True
             )
             return
-        types = get_types(inter.guild.id)
+        types = await get_types(inter.guild.id)
         if len(types) >= MAX_TYPES:
             await inter.response.send_message(
                 embed=ticket_error(lang, "tooManyTypes", max=MAX_TYPES),
@@ -154,13 +154,15 @@ class TicketAdmin(commands.Cog):
             return
         await inter.response.defer(ephemeral=True)
 
-        type_id = Saver.execute(
+        type_id = await Saver.execute(
             "INSERT INTO ticket_types (guildID, name, emoji, "
             "description) VALUES (%s, %s, %s, %s)",
             (inter.guild.id, name, emoji, description),
         )
         if not await refresh_panel(inter.guild):
-            Saver.execute("DELETE FROM ticket_types WHERE id = %s", (type_id,))
+            await Saver.execute(
+                "DELETE FROM ticket_types WHERE id = %s", (type_id,)
+            )
             await refresh_panel(inter.guild)
             await inter.edit_original_response(
                 embed=ticket_error(lang, "invalidEmoji")
@@ -180,7 +182,7 @@ class TicketAdmin(commands.Cog):
     ) -> None:
         """Run /ticket_type remove: remove a type of ticket."""
         lang = get_language_file(inter.guild.preferred_locale)
-        rows = Saver.query(
+        rows = await Saver.query(
             "SELECT id FROM ticket_types WHERE guildID = %s AND name = %s",
             (inter.guild.id, name),
         )
@@ -191,7 +193,9 @@ class TicketAdmin(commands.Cog):
             )
             return
         await inter.response.defer(ephemeral=True)
-        Saver.execute("DELETE FROM ticket_types WHERE id = %s", (rows[0][0],))
+        await Saver.execute(
+            "DELETE FROM ticket_types WHERE id = %s", (rows[0][0],)
+        )
         await refresh_panel(inter.guild)
         await inter.edit_original_response(
             content=lang["Ticket"]["types"]["removed"].format(name=name)
@@ -205,7 +209,7 @@ class TicketAdmin(commands.Cog):
         """Suggest the ticket types of the guild."""
         return [
             name
-            for _, name, _, _ in get_types(inter.guild.id)
+            for _, name, _, _ in await get_types(inter.guild.id)
             if current.lower() in name.lower()
         ][:25]
 
@@ -216,7 +220,7 @@ class TicketAdmin(commands.Cog):
         """Run /ticket_type list: show the types of ticket."""
         lang = get_language_file(inter.guild.preferred_locale)
         texts = lang["Ticket"]["types"]
-        types = get_types(inter.guild.id)
+        types = await get_types(inter.guild.id)
         lines = [
             lang["Ticket"]["panel"]["line"].format(
                 emoji=emoji or "🎫",

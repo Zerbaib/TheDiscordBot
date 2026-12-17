@@ -38,7 +38,9 @@ class CustomVoiceCog(commands.Cog):
         """Handle a voice state change."""
         if not after.channel or after.channel == before.channel:
             return
-        target_channel = get_config(member.guild.id)["voice_table_channel"]
+        target_channel = (await get_config(member.guild.id))[
+            "voice_table_channel"
+        ]
         if not target_channel or after.channel.id != target_channel:
             return
         guild = member.guild
