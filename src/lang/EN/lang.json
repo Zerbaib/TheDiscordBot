@@ -326,7 +326,7 @@
             },
             "community": {
                 "name": "Community",
-                "description": "Giveaways and polls."
+                "description": "Giveaways, polls and suggestions."
             },
             "moderation": {
                 "name": "Moderation",
@@ -379,7 +379,8 @@
             "voice_table_channel": "Voice creation channel",
             "ticket_category": "Ticket category",
             "ticket_panel_channel": "Ticket panel channel",
-            "support_role": "Support role"
+            "support_role": "Support role",
+            "suggestion_channel": "Suggestion channel"
         }
     },
     "Ticket": {
@@ -491,5 +492,36 @@
         "reportName": "Report the problem",
         "reportValue": "[Open an issue on GitHub]({link}) with the error code and what you were doing.",
         "refused": "You are not allowed to use this command."
+    },
+    "Suggestion": {
+        "embed": {
+            "title": "💡 Suggestion #{number}",
+            "author": "Author",
+            "status": "Status",
+            "response": "Staff answer",
+            "responseValue": "{reviewer}: {reason}",
+            "footer": "Vote with the buttons below"
+        },
+        "status": {
+            "open": "🗳️ Open to vote",
+            "considered": "🤔 Under consideration",
+            "accepted": "✅ Accepted",
+            "denied": "❌ Denied"
+        },
+        "thread": "Suggestion #{number}:",
+        "posted": "💡 Your suggestion #{number} has been posted: {link}",
+        "for": "👍 You voted for this suggestion. Click again to remove your vote.",
+        "against": "👎 You voted against this suggestion. Click again to remove your vote.",
+        "removed": "Your vote has been removed.",
+        "closed": "The vote on this suggestion is closed.",
+        "reviewed": "✅ Suggestion #{number} is now: {status}",
+        "dm": "💡 Your suggestion #{number} on **{guild}** is now: {status}\n> {reason}",
+        "noReason": "No reason given",
+        "errors": {
+            "title": "⚠️ Error ⚠️",
+            "noChannel": "No suggestion channel is set on this server. An administrator can set one with `/set suggestions`.",
+            "notFound": "No suggestion found with this number on this server.",
+            "notSaved": "The suggestion could not be saved, please try again."
+        }
     }
 }

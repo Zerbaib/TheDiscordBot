@@ -20,6 +20,7 @@ RESET_CHOICES = {
     "Ticket category": "ticket_category",
     "Ticket panel channel": "ticket_panel_channel",
     "Support role": "support_role",
+    "Suggestion channel": "suggestion_channel",
 }
 
 
@@ -134,6 +135,20 @@ class Set(commands.Cog):
     ) -> None:
         """Run /set support: role of the support team (sees the tickets)."""
         await self.save(inter, "support_role", role)
+
+    @set_command.sub_command(
+        name="suggestions",
+        description="Channel where the suggestions are posted and voted",
+    )
+    async def suggestions(
+        self,
+        inter: GuildInter,
+        channel: disnake.TextChannel = option(
+            description="Suggestion channel"
+        ),
+    ) -> None:
+        """Run /set suggestions: channel of the suggestions."""
+        await self.save(inter, "suggestion_channel", channel)
 
     @set_command.sub_command(name="reset", description="Unset a setting")
     async def reset(

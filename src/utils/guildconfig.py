@@ -21,6 +21,7 @@ settings = {
     "ticket_category": "channel",
     "ticket_panel_channel": "channel",
     "support_role": "role",
+    "suggestion_channel": "channel",
 }
 
 GuildConfig = dict[str, int | None]
