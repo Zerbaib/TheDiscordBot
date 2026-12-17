@@ -1,5 +1,6 @@
 """The /rank command."""
 
+import asyncio
 from io import BytesIO
 from typing import Any
 
@@ -91,8 +92,8 @@ class Rank(commands.Cog):
         """Log that the cog is loaded."""
         Log.info("🔩 /rank has been loaded")
 
-    async def build_card(self, user: disnake.Member, row: Row) -> BytesIO:
-        """Draw the rank card of a member."""
+    def draw_card(self, name: str, row: Row, avatar: bytes) -> BytesIO:
+        """Draw the rank card (CPU bound: run it in a thread)."""
         xp, level, grade = row
         background = Image.open(files["wallpaper"])
         liaison_name = self.table_liaison.get(grade)
@@ -100,15 +101,22 @@ class Rank(commands.Cog):
             draw_grade(background, liaison_name, grade)
         else:
             Log.warn(f"Failed to get emoji id {grade}")
-        background = draw_stats(background, user.display_name, level, xp)
+        background = draw_stats(background, name, level, xp)
         draw_progress(background, grade_progress(self.rank_grade, grade, xp))
-        avatar = await user.display_avatar.with_size(1024).read()
         pfp = circle(Image.open(BytesIO(avatar)).convert("RGBA"), (125, 125))
         background.paste(pfp, (700, 30), pfp)
         buffer = BytesIO()
         background.save(buffer, "PNG")
         buffer.seek(0)
         return buffer
+
+    async def build_card(self, user: disnake.Member, row: Row) -> BytesIO:
+        """Download the avatar, then draw the card off the event loop."""
+        # The avatar is drawn at 125 px: no need to download it bigger
+        avatar = await user.display_avatar.with_size(256).read()
+        return await asyncio.to_thread(
+            self.draw_card, user.display_name, row, avatar
+        )
 
     @commands.slash_command(name="rank", description="Check your rank")
     async def rank(
@@ -117,6 +125,8 @@ class Rank(commands.Cog):
         member: disnake.Member | None = None,
     ) -> None:
         """Run /rank: check your rank."""
+        # Drawing the card can take more than the 3 seconds Discord gives
+        await ctx.response.defer()
         texts = get_language_file(ctx.guild.preferred_locale)["Ranking"]
         user = member or ctx.author
         rows = None
