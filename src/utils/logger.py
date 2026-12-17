@@ -1,14 +1,23 @@
 """Console, file and network logs.
 
-A Python client can follow the logs live by connecting to LOG_HOST:LOG_PORT
-with a TCP socket: every log line is sent to it as UTF-8 text.
+Live log server: a TCP client connects to the bot, sends one line
+"AUTH <password>" and receives "OK", the lines already written by this
+run, then every new line as UTF-8 text. A wrong password gets "DENIED".
+
+Without "logPassword" in config.json the server only listens on
+127.0.0.1 and accepts every client of this machine, without the AUTH
+line. With a password it listens on every interface (0.0.0.0) so the
+log viewer can follow the bot from another machine.
 """
 
 import contextlib
+import hmac
 import io
+import queue
 import socket
 import sys
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -24,9 +33,13 @@ LEVELS = {
     "error": {cat[0]},
     "sql": {cat[4]},
 }
-# Only this machine can connect: the logs contain the SQL queries
-LOG_HOST = "127.0.0.1"
-LOG_PORT = 9999
+LOCAL_HOST = "127.0.0.1"
+REMOTE_HOST = "0.0.0.0"  # noqa: S104 - only with a password
+DEFAULT_PORT = 9999
+DISABLED = "-"  # value of logPassword in the config template
+AUTH_TIMEOUT = 10  # seconds to send the AUTH line
+AUTH_FAIL_DELAY = 2  # slows down password guessing
+MAX_PENDING = 5000  # lines waiting for a slow client before it is dropped
 
 
 def utf8_console() -> None:
@@ -45,46 +58,148 @@ utf8_console()
 # ANSI colors only in a terminal: elsewhere they show up as raw codes
 COLORED = sys.stdout.isatty()
 
-clients: list[socket.socket] = []
+# Lines waiting to be sent to each client. A sender thread per client
+# empties its queue, so a slow or stuck client never blocks the bot
+clients: dict[socket.socket, "queue.Queue[bytes | None]"] = {}
+# Held while a line is written and queued, and while a new client gets
+# the history: no line is lost or sent twice
+lock = threading.RLock()
 
 
-def client_handler(client_socket: socket.socket) -> None:
-    """Keep a log client until it disconnects."""
-    while True:
+def log_password() -> str | None:
+    """Password of the live log server, None when not set."""
+    password = load_config("logPassword")
+    return password if password and password != DISABLED else None
+
+
+def log_port() -> int:
+    """Port of the live log server (logPort, 9999 by default)."""
+    port = load_config("logPort")
+    return int(port) if port and port.isdigit() else DEFAULT_PORT
+
+
+def read_line(client_socket: socket.socket) -> str:
+    """Read the first line sent by a client (at most 1 KB)."""
+    data = b""
+    while b"\n" not in data and len(data) < 1024:  # noqa: PLR2004
+        chunk = client_socket.recv(1024)
+        if not chunk:
+            break
+        data += chunk
+    return data.split(b"\n", 1)[0].decode("utf-8", "replace").strip()
+
+
+def authenticate(client_socket: socket.socket, password: str) -> bool:
+    """Check the AUTH line of a remote client."""
+    client_socket.settimeout(AUTH_TIMEOUT)
+    try:
+        line = read_line(client_socket)
+    except OSError:
+        return False
+    finally:
+        client_socket.settimeout(None)
+    given = line.removeprefix("AUTH ").encode()
+    if line.startswith("AUTH ") and hmac.compare_digest(
+        given, password.encode()
+    ):
+        return True
+    time.sleep(AUTH_FAIL_DELAY)
+    with contextlib.suppress(OSError):
+        client_socket.sendall(b"DENIED\n")
+    return False
+
+
+def sender(
+    client_socket: socket.socket, pending: "queue.Queue[bytes | None]"
+) -> None:
+    """Send the queued lines to one client until it is dropped."""
+    while (data := pending.get()) is not None:
         try:
-            message = client_socket.recv(1024)
+            client_socket.sendall(data)
         except OSError:
             break
-        if not message:
-            break
+    drop(client_socket)
+
+
+def drop(client_socket: socket.socket) -> None:
+    """Forget a client and close its connection."""
+    with lock:
+        pending = clients.pop(client_socket, None)
+    if pending is not None:
+        pending.put(None)
+    with contextlib.suppress(OSError):
+        client_socket.shutdown(socket.SHUT_RDWR)
     client_socket.close()
-    clients.remove(client_socket)
 
 
-def accept_clients(server: socket.socket) -> None:
+def register(client_socket: socket.socket, history: bool) -> None:
+    """Queue OK and the history of this run, then follow the new lines."""
+    pending: queue.Queue[bytes | None] = queue.Queue()
+    with lock:
+        if history:
+            pending.put(b"OK\n")
+            path = Path(var.Run.log_file)
+            if path.exists():
+                pending.put(path.read_bytes())
+        clients[client_socket] = pending
+    threading.Thread(
+        target=sender, args=(client_socket, pending), daemon=True
+    ).start()
+
+
+def client_handler(client_socket: socket.socket, password: str | None) -> None:
+    """Check a client, then keep it until it disconnects."""
+    if password is not None and not authenticate(client_socket, password):
+        client_socket.close()
+        return
+    register(client_socket, history=password is not None)
+    try:
+        while True:
+            message = client_socket.recv(1024)
+            if not message:
+                break
+            # local clients may still send AUTH: answer like a server
+            # with a password (the lines are already streaming)
+            if password is None and message.startswith(b"AUTH "):
+                with lock:
+                    pending = clients.get(client_socket)
+                    if pending is not None:
+                        pending.put(b"OK\n")
+    except OSError:
+        pass
+    drop(client_socket)
+
+
+def accept_clients(server: socket.socket, password: str | None) -> None:
     """Accept the clients of the log server, forever."""
     while True:
         client_socket, _ = server.accept()
-        clients.append(client_socket)
         threading.Thread(
-            target=client_handler, args=(client_socket,), daemon=True
+            target=client_handler,
+            args=(client_socket, password),
+            daemon=True,
         ).start()
 
 
 def start_server() -> None:
     """Start the live log server in the background."""
+    password = log_password()
+    host = REMOTE_HOST if password else LOCAL_HOST
+    port = log_port()
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     try:
-        server.bind((LOG_HOST, LOG_PORT))
+        server.bind((host, port))
     except OSError as e:
         server.close()
-        Log.warn(f"Live log server not started on port {LOG_PORT}: {e}")
+        Log.warn(f"Live log server not started on port {port}: {e}")
         return
     server.listen(5)
     threading.Thread(
-        target=accept_clients, args=(server,), daemon=True
+        target=accept_clients, args=(server, password), daemon=True
     ).start()
-    Log.info(f"Live log server on {LOG_HOST}:{LOG_PORT}")
+    mode = "password required" if password else "this machine only"
+    Log.info(f"Live log server on {host}:{port} ({mode})")
 
 
 def write(category: str, message: object) -> None:
@@ -96,14 +211,15 @@ def write(category: str, message: object) -> None:
     """
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     log_message = f"{timestamp} - {category} - {message}\n"
-    with Path(var.Run.log_file).open("a", encoding="utf-8") as f:
-        f.write(log_message)
-    for client in clients.copy():
-        try:
-            client.send(log_message.encode("utf-8"))
-        except OSError:
-            with contextlib.suppress(ValueError):
-                clients.remove(client)
+    with lock:
+        with Path(var.Run.log_file).open("a", encoding="utf-8") as f:
+            f.write(log_message)
+        data = log_message.encode("utf-8")
+        for client, pending in list(clients.items()):
+            if pending.qsize() > MAX_PENDING:
+                threading.Thread(target=drop, args=(client,)).start()
+            else:
+                pending.put(data)
 
 
 def check_leveling_log(cate: str) -> bool:
