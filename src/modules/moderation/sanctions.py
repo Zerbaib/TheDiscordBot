@@ -295,11 +295,6 @@ class Sanctions(commands.Cog):
             inter.guild, ban.user, inter.author, "unban", reason
         )
         await inter.guild.unban(ban.user, reason=sanction.audit_reason)
-        await Saver.execute(
-            "UPDATE sanctions SET active = 0 WHERE guildID = %s "
-            "AND userID = %s AND type = 'tempban'",
-            (inter.guild.id, ban.user.id),
-        )
         await finish_sanction(inter, lang, sanction)
 
     @tasks.loop(seconds=60)

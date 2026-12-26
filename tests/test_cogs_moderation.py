@@ -9,12 +9,13 @@ import pytest
 
 from src.modules.moderation import autosanction, purge, sanctions, warn
 from src.utils.guildconfig import set_config
-from src.utils.modlog import MAX_TIMEOUT
+from src.utils.modlog import MAX_TIMEOUT, record_manual_sanction
 from tests.helpers import (
     GUILD_ID,
     LANG,
     MEMBER_ID,
     MOD_ID,
+    audit_entry,
     call,
     embed_of,
     field,
@@ -207,6 +208,28 @@ async def test_tempban_check_survives_an_error(guild, cog, logs):
     add_tempban()
     await cog.check_tempbans()
     assert "Failed to check temporary bans" in logs()
+
+
+async def test_a_new_ban_replaces_the_previous_tempban(guild, inter, cog):
+    # Otherwise the end of the old one lifts the permanent ban
+    await call(cog.ban, cog, inter, user=guild.target, duration="1d")
+    await call(cog.ban, cog, inter, user=guild.target)
+    sql("UPDATE sanctions SET expiresAt = 1 WHERE type = 'tempban'")
+    await cog.check_tempbans()
+    guild.unban.assert_not_called()
+
+
+async def test_a_manual_unban_ends_the_tempban(guild, inter, cog):
+    await call(cog.ban, cog, inter, user=guild.target, duration="1d")
+    entry = audit_entry(inter.author, MEMBER_ID)
+    await record_manual_sanction(guild, guild.target, entry, "unban")
+    # Another member and another action change nothing
+    add_tempban(user_id=99, ends_in=3600)
+    await call(cog.kick, cog, inter, member=make_member(guild, 99))
+    active = sql(
+        "SELECT userID FROM sanctions WHERE active AND type = 'tempban'"
+    )
+    assert active == [(99,)]
 
 
 async def test_tempban_loop_starts_once(cog):
