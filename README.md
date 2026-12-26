@@ -6,10 +6,10 @@ A multipurpose Discord bot written in Python with [disnake](https://github.com/D
 
 | | |
 | --- | --- |
-| Tests | 346 |
+| Tests | 415 |
 | Test coverage | 99.8% |
-| Lines of code of the bot | 8,945 lines of Python in 66 files |
-| Lines of code of the tests | 4,635 lines of Python |
+| Lines of code of the bot | 10,465 lines of Python in 71 files |
+| Lines of code of the tests | 5,704 lines of Python |
 
 Measured on 2026-12-26. Lines include comments and blank lines.
 
