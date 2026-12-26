@@ -49,6 +49,30 @@ ignore = [
     "noqa-comments",
 ]
 
+[lint.per-file-ignores]
+"tests/*" = [
+    "assert",
+    "magic-value-comparison",
+    "private-member-access",
+    "hardcoded-password-argument",
+    # Test names say what is tested, mocks and fixtures have no useful type
+    "undocumented-public-function",
+    "undocumented-public-init",
+    "missing-docstring-yields-section",
+    "unannotated-parameter",
+    "unannotated-args",
+    "unannotated-kwargs",
+    "any-type",
+    "missing-return-annotation-for-public-function",
+    "missing-return-annotation-for-private-function",
+    "missing-return-annotation-for-special-method",
+    # Every test needs a clean database
+    "pytest-fixture-autouse",
+    # Builders and tests with one parameter per case
+    "too-many-parameters",
+    "too-many-positional-parameters",
+]
+
 [lint.isort]
 # The bot code is imported as src.* from the repository root
 known-first-party = ["src"]

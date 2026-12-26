@@ -1,0 +1,12 @@
+[run]
+source = .
+branch = true
+omit =
+    tests/*
+    .venv/*
+
+[report]
+# The folders under src/ have no __init__.py
+include_namespace_packages = true
+show_missing = true
+skip_covered = true
