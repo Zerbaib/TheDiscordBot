@@ -564,5 +564,25 @@
     "Ping": {
         "title": "🏓 Pong!",
         "description": "Latency: `{latency}ms`"
+    },
+    "Voice": {
+        "title": "🔊 Voice channel",
+        "done": {
+            "rename": "Your channel is now called **{name}**.",
+            "limit": "Your channel is limited to `{places}` place(s).",
+            "noLimit": "Your channel has no limit of places any more.",
+            "lock": "🔒 Nobody else can join your channel.",
+            "unlock": "🔓 Everyone can join your channel.",
+            "kick": "{member} has been disconnected.",
+            "transfer": "{member} is the new owner of the channel."
+        },
+        "errors": {
+            "notTemporary": "Join your temporary voice channel first.",
+            "notOwner": "Only the owner of this channel can do this: {owner}.",
+            "notInChannel": "{member} is not another member of your channel.",
+            "bot": "A bot can't own a channel.",
+            "tooFast": "Discord limits the changes of a channel (2 renames per 10 minutes). Try again later.",
+            "forbidden": "I don't have the permission to do this. An administrator must give me `Manage Channels`, `Manage Roles` and `Move Members`."
+        }
     }
 }

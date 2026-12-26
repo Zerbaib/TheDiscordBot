@@ -564,5 +564,25 @@
     "Ping": {
         "title": "🏓 Pong !",
         "description": "Latence : `{latency}ms`"
+    },
+    "Voice": {
+        "title": "🔊 Salon vocal",
+        "done": {
+            "rename": "Votre salon s'appelle maintenant **{name}**.",
+            "limit": "Votre salon est limité à `{places}` place(s).",
+            "noLimit": "Votre salon n'a plus de limite de places.",
+            "lock": "🔒 Plus personne ne peut rejoindre votre salon.",
+            "unlock": "🔓 Tout le monde peut rejoindre votre salon.",
+            "kick": "{member} a été déconnecté.",
+            "transfer": "{member} est maintenant propriétaire du salon."
+        },
+        "errors": {
+            "notTemporary": "Rejoignez d'abord votre salon vocal temporaire.",
+            "notOwner": "Seul le propriétaire de ce salon peut faire cela : {owner}.",
+            "notInChannel": "{member} n'est pas un autre membre de votre salon.",
+            "bot": "Un bot ne peut pas être propriétaire d'un salon.",
+            "tooFast": "Discord limite les modifications d'un salon (2 renommages par 10 minutes). Réessayez plus tard.",
+            "forbidden": "Je n'ai pas la permission de faire cela. Un administrateur doit me donner `Gérer les salons`, `Gérer les rôles` et `Déplacer des membres`."
+        }
     }
 }

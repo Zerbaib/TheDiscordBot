@@ -25,7 +25,8 @@ Measured on 2026-12-26. Lines include comments and blank lines.
 | Levels | XP from messages and voice, `/rank` card, `/leaderboard` |
 | Economy | `/balance` `/baltop` `/daily` `/weekly` `/earn` `/pay` |
 | Casino | `/caster` (roulette), `/dice`, `/slot` |
-| Community | `/giveaway start\|end\|reroll`, `/poll`, temporary voice channels |
+| Community | `/giveaway start\|end\|reroll`, `/poll` |
+| Temporary voice channels | Join the creation channel (`/set voice`) to get your own channel, then `/voice rename\|limit\|lock\|unlock\|kick\|transfer` |
 | Suggestions | `/suggest` or a plain message in the suggestion channel (`/set suggestions`): an embed with 👍/👎 vote buttons and a discussion thread. Staff answer with `/suggestion accept\|deny\|consider\|reopen`, the author gets a DM |
 | Information | `/help` `/botinfo` `/serverinfo` `/userinfo` `/profile nickname` `/ping` `/joke` |
 | Owner | `/stats` `/serverlist` `/inviteget` `/query` `/restart` `/stop` |
