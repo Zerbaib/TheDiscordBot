@@ -43,12 +43,15 @@ def next_level_xp(level: int) -> int:
 def earns_voice_xp(member: disnake.Member) -> bool:
     """Tell if a member takes part in a voice channel.
 
-    Alone (bots do not count), deafened or in the AFK channel gives no XP.
+    Alone (bots do not count), muted, deafened or in the AFK channel gives
+    no XP.
     """
     state = member.voice
     if not state or not state.channel:
         return False
     if state.afk or state.deaf or state.self_deaf:
+        return False
+    if state.mute or state.self_mute:
         return False
     return any(
         other.id != member.id and not other.bot
