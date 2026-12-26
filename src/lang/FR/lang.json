@@ -371,6 +371,38 @@
         "tooMany": "Vous ne pouvez pas avoir plus de {max} règles.",
         "applied": "⚙️ Sanction automatique pour {user} : **{action}** (sanction `#{id}`)"
     },
+    "AutoMod": {
+        "title": "🛡️ Automod",
+        "filters": {
+            "spam": "Spam",
+            "links": "Liens",
+            "invites": "Invitations Discord",
+            "words": "Mots interdits"
+        },
+        "reasons": {
+            "spam": "Automod : trop de messages en quelques secondes",
+            "links": "Automod : les liens ne sont pas autorisés",
+            "invites": "Automod : les invitations Discord ne sont pas autorisées",
+            "words": "Automod : mot interdit"
+        },
+        "wordList": "Mots interdits",
+        "exemptList": "Rôles et salons ignorés",
+        "none": "Aucun",
+        "footer": "Les modérateurs sont toujours ignorés. Un message refusé donne un avertissement.",
+        "done": {
+            "on": "✅ Filtre **{name}** activé.",
+            "off": "❌ Filtre **{name}** désactivé.",
+            "wordBanned": "Le mot **{word}** est maintenant interdit. Le filtre doit être activé : `/automod filter`.",
+            "wordAllowed": "Le mot **{word}** est à nouveau autorisé.",
+            "exempt": "{target} est maintenant ignoré par l'automod.",
+            "checked": "{target} est à nouveau vérifié par l'automod."
+        },
+        "errors": {
+            "emptyWord": "Ce mot est vide.",
+            "tooManyWords": "Vous ne pouvez pas avoir plus de {max} mots interdits.",
+            "tooManyExempt": "Vous ne pouvez pas ignorer plus de {max} rôles et salons."
+        }
+    },
     "Config": {
         "title": "🔧 Configuration",
         "showTitle": "🔧 Configuration de {guild}",

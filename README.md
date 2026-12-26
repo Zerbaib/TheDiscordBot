@@ -19,6 +19,7 @@ Measured on 2026-12-26. Lines include comments and blank lines.
 | --- | --- |
 | Moderation | `/warn` `/warnings` `/delwarn` `/clearwarns` `/timeout` `/untimeout` `/kick` `/softban` `/ban` (temporary or permanent) `/unban` `/purge` |
 | Auto-sanctions | `/autosanction add\|remove\|list`: timeout, kick, temporary ban or ban once a member reaches a number of warnings |
+| Automod | `/automod filter\|word\|exempt role\|exempt channel\|show`: spam, links, Discord invites and banned words, all off by default. The message is deleted and the member gets a warning, which counts for the auto-sanctions |
 | Tickets | `/ticket setup`, `/ticket panel`, `/ticket type add\|remove\|list`: a panel with one button per ticket type, numbered tickets, closing with a reason and a transcript sent to the author and the logs |
 | Role buttons | `/rolepanel create\|add\|remove\|delete`: a click gives or takes a role. Roles above the bot or with moderation permissions are refused |
 | Configuration | `/set welcome\|leave\|logs\|voice\|support\|suggestions\|language\|reset`, `/show` (administrators) |
