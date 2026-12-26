@@ -51,6 +51,10 @@ def find_program(name: str) -> str:
 def start_mariadb(folder: Path) -> dict[str, str]:
     """Start a private MariaDB server, return its db* settings."""
     data, port = folder / "data", free_port()
+    # MariaDB cleans its temporary folder at startup: in a shared /tmp, two
+    # test runs at the same time would delete the files of each other
+    (folder / "tmp").mkdir()
+    env = {**os.environ, "TMPDIR": str(folder / "tmp")}
     install = subprocess.run(
         [
             find_program("mariadb-install-db"),
@@ -59,6 +63,7 @@ def start_mariadb(folder: Path) -> dict[str, str]:
             "--auth-root-authentication-method=normal",
             "--skip-test-db",
         ],
+        env=env,
         capture_output=True,
         text=True,
         check=False,
@@ -78,6 +83,7 @@ def start_mariadb(folder: Path) -> dict[str, str]:
                 # Nothing to keep: do not wait for the disk
                 "--innodb-flush-log-at-trx-commit=0",
             ],
+            env=env,
             stdout=log,
             stderr=log,
         )
