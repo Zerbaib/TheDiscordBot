@@ -123,7 +123,8 @@ def test_grade_emoji_unknown(levels, logs):
 
 def voice_state(channel, **changes):
     """Build the state of a member in a channel."""
-    options = {"afk": False, "deaf": False, "self_deaf": False, **changes}
+    names = ("afk", "deaf", "self_deaf", "mute", "self_mute")
+    options = {**dict.fromkeys(names, False), **changes}
     return MagicMock(spec=disnake.VoiceState, channel=channel, **options)
 
 
@@ -155,7 +156,9 @@ async def test_voice_xp_per_minute(guild, levels, monkeypatch, minutes):
     assert rank_row()[0][0] == minutes * sysRank.VOICE_XP
 
 
-@pytest.mark.parametrize("reason", ["alone", "afk", "deaf", "self_deaf"])
+@pytest.mark.parametrize(
+    "reason", ["alone", "afk", "deaf", "self_deaf", "mute", "self_mute"]
+)
 async def test_no_voice_xp_without_taking_part(
     guild, levels, monkeypatch, reason
 ):
