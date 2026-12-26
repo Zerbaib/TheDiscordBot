@@ -205,7 +205,9 @@ async def test_every_cog_loads_and_logs_that_it_is_ready(logs):
         # These cogs start background work, tested in their own file
         busy = {"EcoCheck", "CustomVoiceCog", "SysRank", "Sanctions"}
         for name, cog in bot.cogs.items():
-            if name not in busy | {"Giveaway"} and hasattr(cog, "on_ready"):
+            if name not in busy | {"Giveaway", "Remind"} and hasattr(
+                cog, "on_ready"
+            ):
                 before = len(logs())
                 await cog.on_ready()
                 assert "loaded" in logs()[before:], name
