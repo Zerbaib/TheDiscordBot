@@ -458,6 +458,33 @@
             "noPermission": "Only the author of the ticket and the support team can close it."
         }
     },
+    "RolePanel": {
+        "title": "🎭 Role panel",
+        "defaultDescription": "Click a button to get a role, click again to remove it.",
+        "footer": "Panel {id}",
+        "done": {
+            "create": "Panel `{id}` created. Add roles with `/rolepanel add`.",
+            "add": "{role} added to the panel `{id}`.",
+            "remove": "{role} removed from the panel `{id}`.",
+            "delete": "Panel `{id}` deleted. The members keep their roles.",
+            "given": "✅ You now have the role {role}.",
+            "taken": "🗑️ You no longer have the role {role}."
+        },
+        "errors": {
+            "notText": "A panel can only be created in a text channel.",
+            "notFound": "There is no panel `{id}` on this server.",
+            "notInPanel": "{role} is not in this panel any more.",
+            "alreadyAdded": "{role} is already in the panel `{id}`.",
+            "tooMany": "A panel can't have more than {max} roles.",
+            "notAssignable": "{role} can't be given: it is managed by Discord or by an integration.",
+            "aboveBot": "{role} is above my highest role: I can't give it.",
+            "aboveAuthor": "{role} is not below your highest role.",
+            "staffRole": "{role} has moderation permissions: a button can't give it.",
+            "refused": "Discord refused the button. Check the emoji.",
+            "forbidden": "I don't have the permission to do this.",
+            "notSaved": "The panel could not be saved, please try again."
+        }
+    },
     "Profile": {
         "title": "✅ Bot profile",
         "nickname": "My nickname is now **{nickname}**.",
