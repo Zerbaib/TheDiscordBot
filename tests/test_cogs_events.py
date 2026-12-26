@@ -13,7 +13,8 @@ from PIL import Image
 from src.data.var import RATE_LIMIT_XP_DAILY, files
 from src.modules.events import errors, health, sysRank
 from src.modules.logging import guilds, members, serverlogs
-from src.utils.guildconfig import set_config
+from src.utils.guildconfig import set_config, set_language
+from src.utils.lang import get_language_file
 from tests.helpers import (
     BOT_ID,
     GUILD_ID,
@@ -322,6 +323,26 @@ async def test_welcome_without_avatar(guild, logs):
     await cog.on_member_join(guild.fan)
     assert guild.fan.mention in embed_of(guild.chat.send).description
     assert "test error" in logs()
+
+
+async def test_member_messages_are_translated(guild, levels, monkeypatch):
+    await set_language(guild.id, "FR")
+    french = get_language_file("FR")
+    for key in ("welcome_channel", "leave_channel"):
+        await set_config(guild.id, key, guild.chat.id)
+    cog = members.Members(make_bot(guild))
+    drawn = MagicMock(return_value=None)
+    monkeypatch.setattr(members, "draw_banner", drawn)
+    await cog.on_member_join(guild.fan)
+    assert drawn.call_args.args[2] == "Bienvenue sur Test guild"
+    title = french["Members"]["join"]["title"]
+    assert embed_of(guild.chat.send).title == title
+    await cog.on_member_remove(guild.fan)
+    title = french["Members"]["leave"]["title"]
+    assert embed_of(guild.chat.send).title == title
+    set_rank(5)
+    await levels.on_message(make_message(guild.chat, guild.fan))
+    assert "Félicitations" in guild.chat.send.await_args.args[0]
 
 
 async def test_leave_message(guild):

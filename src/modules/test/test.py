@@ -3,6 +3,7 @@
 import disnake
 from disnake.ext import commands
 
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import Inter
 from src.utils.logger import Log
 
@@ -22,9 +23,12 @@ class PingCommand(commands.Cog):
     @commands.slash_command(name="ping", description="Check the bot's latency")
     async def ping(self, ctx: Inter) -> None:
         """Run /ping: check the bot's latency."""
+        texts = (await guild_lang(ctx.guild, ctx.locale))["Ping"]
         embed = disnake.Embed(
-            title="🏓 Pong!",
-            description=f"Latency: `{round(self.bot.latency * 1000)}ms`",
+            title=texts["title"],
+            description=texts["description"].format(
+                latency=round(self.bot.latency * 1000)
+            ),
             color=disnake.Color.blurple(),
         )
         await ctx.response.defer()

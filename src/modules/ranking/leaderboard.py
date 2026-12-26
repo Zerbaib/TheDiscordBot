@@ -85,7 +85,9 @@ class Leaderboard(commands.Cog):
                 )
         if not embed.fields:
             embed.add_field(
-                name="📊 Leaderboard", value="No user found", inline=False
+                name="\u200b",
+                value=texts["leaderboard"]["empty"],
+                inline=False,
             )
         await inter.edit_original_response(embed=embed)
 

@@ -8,14 +8,12 @@ from disnake.ext import commands
 from PIL import Image, ImageDraw, ImageFont
 
 from src.data.var import files
-from src.utils.guildconfig import get_config, text_channel
+from src.utils.guildconfig import get_config, guild_lang, text_channel
 from src.utils.images import circle
 from src.utils.logger import Log
 
 
-def draw_banner(
-    avatar: bytes, name: str, guild_name: str, count: int
-) -> BytesIO:
+def draw_banner(avatar: bytes, name: str, welcome: str, count: str) -> BytesIO:
     """Draw the welcome banner (CPU bound: run it in a thread)."""
     banner = Image.open(files["join_banner"])
     pfp = circle(Image.open(BytesIO(avatar)), (250, 250))
@@ -24,10 +22,8 @@ def draw_banner(
     font = ImageFont.truetype(files["police"], 60)
     draw.text((475, 95), name, font=font, fill="#4f5053")
     font = ImageFont.truetype(files["police"], 40)
-    text = f"Welcome on {guild_name}"
-    text2 = f"You are the {count}th member"
-    draw.text((475, 180), text, font=font, fill="#4f5053")
-    draw.text((475, 220), text2, font=font, fill="#4f5053")
+    draw.text((475, 180), welcome, font=font, fill="#4f5053")
+    draw.text((475, 220), count, font=font, fill="#4f5053")
     buffer = BytesIO()
     banner.save(buffer, "JPEG")
     buffer.seek(0)
@@ -43,6 +39,7 @@ class Members(commands.Cog):
 
     async def gen_banner(self, member: disnake.Member) -> BytesIO | None:
         """Generate the welcome banner of a member."""
+        texts = (await guild_lang(member.guild))["Members"]["banner"]
         try:
             # The avatar is drawn at 250 px: no need to download it bigger
             avatar = await member.display_avatar.with_size(256).read()
@@ -50,8 +47,8 @@ class Members(commands.Cog):
                 draw_banner,
                 avatar,
                 member.display_name,
-                member.guild.name,
-                len(member.guild.members),
+                texts["welcome"].format(guild=member.guild.name),
+                texts["count"].format(count=len(member.guild.members)),
             )
         except Exception as e:
             Log.error(e)
@@ -82,9 +79,10 @@ class Members(commands.Cog):
                 file=disnake.File(banner, filename="welcome.jpg"),
             )
             return
+        texts = (await guild_lang(member.guild))["Members"]["join"]
         embed = disnake.Embed(
-            title="Member Joined",
-            description=f"{member.mention} has joined the server!",
+            title=texts["title"],
+            description=texts["description"].format(member=member.mention),
             color=disnake.Color.green(),
         )
         embed.set_thumbnail(url=member.display_avatar.url)
@@ -102,9 +100,10 @@ class Members(commands.Cog):
         leave_channel = text_channel(member.guild, config["leave_channel"])
         if not leave_channel:
             return
+        texts = (await guild_lang(member.guild))["Members"]["leave"]
         embed = disnake.Embed(
-            title="Member Left",
-            description=f"{member.mention} has left the server!",
+            title=texts["title"],
+            description=texts["description"].format(member=member.mention),
             color=disnake.Color.red(),
         )
         # display_avatar: avatar is None without a custom avatar
