@@ -458,6 +458,33 @@
             "noPermission": "Seuls l'auteur du ticket et l'équipe support peuvent le fermer."
         }
     },
+    "RolePanel": {
+        "title": "🎭 Panneau de rôles",
+        "defaultDescription": "Cliquez sur un bouton pour obtenir un rôle, cliquez à nouveau pour le retirer.",
+        "footer": "Panneau {id}",
+        "done": {
+            "create": "Panneau `{id}` créé. Ajoutez des rôles avec `/rolepanel add`.",
+            "add": "{role} ajouté au panneau `{id}`.",
+            "remove": "{role} retiré du panneau `{id}`.",
+            "delete": "Panneau `{id}` supprimé. Les membres gardent leurs rôles.",
+            "given": "✅ Vous avez maintenant le rôle {role}.",
+            "taken": "🗑️ Vous n'avez plus le rôle {role}."
+        },
+        "errors": {
+            "notText": "Un panneau ne peut être créé que dans un salon textuel.",
+            "notFound": "Il n'y a pas de panneau `{id}` sur ce serveur.",
+            "notInPanel": "{role} n'est plus dans ce panneau.",
+            "alreadyAdded": "{role} est déjà dans le panneau `{id}`.",
+            "tooMany": "Un panneau ne peut pas avoir plus de {max} rôles.",
+            "notAssignable": "{role} ne peut pas être donné : il est géré par Discord ou par une intégration.",
+            "aboveBot": "{role} est au-dessus de mon rôle le plus haut : je ne peux pas le donner.",
+            "aboveAuthor": "{role} n'est pas en dessous de votre rôle le plus haut.",
+            "staffRole": "{role} a des permissions de modération : un bouton ne peut pas le donner.",
+            "refused": "Discord a refusé le bouton. Vérifiez l'emoji.",
+            "forbidden": "Je n'ai pas la permission de faire cela.",
+            "notSaved": "Le panneau n'a pas pu être enregistré, veuillez réessayer."
+        }
+    },
     "Profile": {
         "title": "✅ Profil du bot",
         "nickname": "Mon surnom est maintenant **{nickname}**.",
