@@ -381,7 +381,13 @@
             "ticket_category": "Ticket category",
             "ticket_panel_channel": "Ticket panel channel",
             "support_role": "Support role",
-            "suggestion_channel": "Suggestion channel"
+            "suggestion_channel": "Suggestion channel",
+            "language": "Language"
+        },
+        "languages": {
+            "auto": "Automatic (language of the server)",
+            "EN": "English",
+            "FR": "Français"
         }
     },
     "Ticket": {

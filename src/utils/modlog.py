@@ -8,9 +8,8 @@ from datetime import timedelta
 import disnake
 
 from src.utils.duration import format_duration
-from src.utils.guildconfig import get_config, text_channel
+from src.utils.guildconfig import get_config, guild_lang, text_channel
 from src.utils.hints import GuildInter, Lang
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.saver import Saver
 
@@ -125,7 +124,7 @@ async def add_sanction(sanction: Sanction) -> int | None:
 async def log_sanction(sanction: Sanction) -> None:
     """Send the sanction in the log channel."""
     guild, user, moderator = sanction.guild, sanction.user, sanction.moderator
-    lang = get_language_file(guild.preferred_locale)
+    lang = await guild_lang(guild)
     fields = lang["Logs"]["fields"]
     embed = disnake.Embed(
         title=lang["Logs"]["moderation"]["title"].format(
@@ -155,7 +154,7 @@ async def log_sanction(sanction: Sanction) -> None:
 
 async def dm_sanction(sanction: Sanction) -> None:
     """Warn the user by DM (ignored if their DMs are closed)."""
-    lang = get_language_file(sanction.guild.preferred_locale)
+    lang = await guild_lang(sanction.guild)
     dm = lang["Moderation"]["dm"]
     description = dm["description"].format(
         action=lang["Moderation"]["actions"][sanction.action],
@@ -300,7 +299,7 @@ async def apply_auto_sanction(
         )
         return None
 
-    lang = get_language_file(guild.preferred_locale)
+    lang = await guild_lang(guild)
     reason = lang["Moderation"]["autoReason"].format(count=warns)
     sanction = Sanction(guild, member, guild.me, action, reason, seconds)
     await punish(sanction, member)
@@ -334,7 +333,7 @@ async def record_manual_sanction(
         moderator = guild.get_member(moderator.id) if moderator else None
     if moderator is None:
         return None
-    lang = get_language_file(guild.preferred_locale)
+    lang = await guild_lang(guild)
     reason = entry.reason or lang["Moderation"]["noReason"]
     sanction = Sanction(guild, user, moderator, action, reason, seconds)
     await add_sanction(sanction)

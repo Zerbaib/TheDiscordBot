@@ -12,8 +12,8 @@ from src.data.var import (
     WEEKLY_REWARD,
 )
 from src.utils.economy import economy_lock
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter, Row
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.saver import Saver
 
@@ -61,7 +61,7 @@ class Rewards(commands.Cog):
     )
     async def daily(self, ctx: GuildInter) -> None:
         """Run /daily: claim your daily reward."""
-        lang = get_language_file(ctx.guild.preferred_locale)
+        lang = await guild_lang(ctx.guild)
         user = ctx.author
         guild = ctx.guild
         async with economy_lock.hold((guild.id, user.id)):
@@ -115,7 +115,7 @@ class Rewards(commands.Cog):
     )
     async def weekly(self, ctx: GuildInter) -> None:
         """Run /weekly: claim your weekly reward."""
-        lang = get_language_file(ctx.guild.preferred_locale)
+        lang = await guild_lang(ctx.guild)
         user = ctx.author
         guild = ctx.guild
         async with economy_lock.hold((guild.id, user.id)):

@@ -8,8 +8,8 @@ from disnake.ext import commands
 
 from src.utils.casino import place_bet, set_balance
 from src.utils.economy import economy_lock
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter, Lang
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 
 ROLL_DELAY = 2
@@ -35,7 +35,7 @@ class Dice(commands.Cog):
     @commands.slash_command(name="dice", description="Roll a dice")
     async def dice(self, ctx: GuildInter, bet: int) -> None:
         """Run /dice: roll a dice."""
-        lang = get_language_file(ctx.guild.preferred_locale)
+        lang = await guild_lang(ctx.guild)
         async with economy_lock.hold((ctx.guild.id, ctx.author.id)):
             balance = await place_bet(ctx, lang, "dice", bet)
             if balance is None:

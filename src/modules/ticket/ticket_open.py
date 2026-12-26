@@ -6,9 +6,8 @@ import disnake
 from disnake.ext import commands
 
 from src.utils.error import error_embed, report_error
-from src.utils.guildconfig import get_config
+from src.utils.guildconfig import get_config, guild_lang
 from src.utils.hints import Lang, MessageInter, Row
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.saver import Saver
 from src.utils.ticket import CLOSE_ID, OPEN_PREFIX, ticket_error
@@ -138,7 +137,7 @@ class TicketOpen(commands.Cog):
         guild, user = inter.guild, inter.author
         if not guild or not isinstance(user, disnake.Member):
             return
-        lang = get_language_file(guild.preferred_locale)
+        lang = await guild_lang(guild)
         texts = lang["Ticket"]
         request = await self.check_request(inter, lang, type_id)
         if not request:
@@ -211,7 +210,7 @@ class TicketOpen(commands.Cog):
             await self.open_ticket(inter, type_id)
         except Exception as e:
             code = report_error("ticket opening", e)
-            lang = get_language_file(inter.locale)
+            lang = await guild_lang(inter.guild, inter.locale)
             await inter.send(embed=error_embed(lang, code), ephemeral=True)
 
 

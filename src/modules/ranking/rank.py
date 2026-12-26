@@ -9,9 +9,9 @@ from disnake.ext import commands
 from PIL import Image, ImageDraw, ImageFont
 
 from src.data.var import files, folders, get_rank_info_config
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter, Row
 from src.utils.images import circle
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.saver import Saver
 
@@ -128,7 +128,7 @@ class Rank(commands.Cog):
         """Run /rank: check your rank."""
         # Drawing the card can take more than the 3 seconds Discord gives
         await ctx.response.defer()
-        texts = get_language_file(ctx.guild.preferred_locale)["Ranking"]
+        texts = (await guild_lang(ctx.guild))["Ranking"]
         user = member or ctx.author
         rows = None
         if not user.bot:

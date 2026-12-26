@@ -8,8 +8,8 @@ from disnake.ext import commands
 
 from src.utils.casino import place_bet, set_balance
 from src.utils.economy import economy_lock
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter, Lang
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 
 NUMBERS = ["00", *[str(n) for n in range(33)]]
@@ -56,7 +56,7 @@ class Caster(commands.Cog):
         bet: int,
     ) -> None:
         """Run /caster: nothing goes anymore."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         texts = lang["Casino"]["casters"]
         choice = choice.lower()
         if choice not in CHOICES:

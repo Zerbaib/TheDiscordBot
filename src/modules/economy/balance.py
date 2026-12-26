@@ -4,8 +4,8 @@ import disnake
 from disnake.ext import commands
 
 from src.utils.economy import economy_lock
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.saver import Saver
 
@@ -27,7 +27,7 @@ class Balance(commands.Cog):
     @commands.slash_command(name="balance", description="Check your balance")
     async def balance(self, ctx: GuildInter) -> None:
         """Run /balance: check your balance."""
-        lang = get_language_file(ctx.guild.preferred_locale)
+        lang = await guild_lang(ctx.guild)
 
         user = ctx.author
         guild = ctx.guild

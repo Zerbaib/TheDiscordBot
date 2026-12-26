@@ -3,8 +3,8 @@
 import disnake
 from disnake.ext import commands
 
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 
 
@@ -27,7 +27,7 @@ class ServerInfo(commands.Cog):
     )
     async def serverinfo(self, inter: GuildInter) -> None:
         """Run /serverinfo: get information about the server."""
-        texts = get_language_file(inter.guild.preferred_locale)["Info"]
+        texts = (await guild_lang(inter.guild))["Info"]
         fields = texts["fields"]
         guild = inter.guild
         embed = disnake.Embed(

@@ -6,8 +6,8 @@
 import disnake
 from disnake.ext import commands
 
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter, option
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.modlog import send_log
 
@@ -43,7 +43,7 @@ class Purge(commands.Cog):
         ),
     ) -> None:
         """Run /purge: delete the last messages of the channel."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         channel = inter.channel
         # Only these channels have a message history that can be purged
         if not isinstance(

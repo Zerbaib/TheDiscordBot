@@ -5,8 +5,8 @@ import time
 import disnake
 from disnake.ext import commands
 
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import Lang
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.modlog import (
     get_log_channel,
@@ -39,7 +39,7 @@ class ServerLogs(commands.Cog):
         """Store the bot instance."""
         self.bot = bot
 
-    def make_embed(
+    async def make_embed(
         self,
         guild: disnake.Guild,
         key: str,
@@ -47,7 +47,7 @@ class ServerLogs(commands.Cog):
         **kwargs: object,
     ) -> tuple[disnake.Embed, Lang]:
         """Build a log embed from the lang file."""
-        lang = get_language_file(guild.preferred_locale)
+        lang = await guild_lang(guild)
         embed = disnake.Embed(
             title=lang["Logs"][key]["title"],
             description=lang["Logs"][key]["description"].format(**kwargs),
@@ -102,7 +102,7 @@ class ServerLogs(commands.Cog):
         try:
             if not message.guild or message.author.bot:
                 return
-            embed, fields = self.make_embed(
+            embed, fields = await self.make_embed(
                 message.guild,
                 "messageDelete",
                 disnake.Color.red(),
@@ -146,7 +146,7 @@ class ServerLogs(commands.Cog):
                 or before.content == after.content
             ):
                 return
-            embed, fields = self.make_embed(
+            embed, fields = await self.make_embed(
                 after.guild,
                 "messageEdit",
                 disnake.Color.blurple(),
@@ -181,7 +181,7 @@ class ServerLogs(commands.Cog):
         """Log the member join event."""
         try:
             created = int(member.created_at.timestamp())
-            embed, fields = self.make_embed(
+            embed, fields = await self.make_embed(
                 member.guild,
                 "memberJoin",
                 disnake.Color.green(),
@@ -210,7 +210,7 @@ class ServerLogs(commands.Cog):
                 if member.joined_at
                 else int(time.time())
             )
-            embed, fields = self.make_embed(
+            embed, fields = await self.make_embed(
                 member.guild,
                 "memberLeave",
                 disnake.Color.dark_red(),
@@ -253,7 +253,7 @@ class ServerLogs(commands.Cog):
         try:
             guild = after.guild
             if before.nick != after.nick:
-                embed, fields = self.make_embed(
+                embed, fields = await self.make_embed(
                     guild,
                     "nickname",
                     disnake.Color.blurple(),
@@ -277,7 +277,7 @@ class ServerLogs(commands.Cog):
                 role for role in before.roles if role not in after.roles
             ]
             if added or removed:
-                embed, fields = self.make_embed(
+                embed, fields = await self.make_embed(
                     guild,
                     "roles",
                     disnake.Color.blurple(),
@@ -354,7 +354,7 @@ class ServerLogs(commands.Cog):
                 guild, user, entry, "ban"
             ):
                 return
-            embed, fields = self.make_embed(
+            embed, fields = await self.make_embed(
                 guild,
                 "ban",
                 disnake.Color.red(),
@@ -392,7 +392,7 @@ class ServerLogs(commands.Cog):
                 guild, user, entry, "unban"
             ):
                 return
-            embed, fields = self.make_embed(
+            embed, fields = await self.make_embed(
                 guild,
                 "unban",
                 disnake.Color.green(),
@@ -415,7 +415,7 @@ class ServerLogs(commands.Cog):
     ) -> None:
         """Log the guild channel create event."""
         try:
-            embed, fields = self.make_embed(
+            embed, fields = await self.make_embed(
                 channel.guild,
                 "channelCreate",
                 disnake.Color.green(),
@@ -446,7 +446,7 @@ class ServerLogs(commands.Cog):
             # skip the audit log request
             if await get_log_channel(channel.guild) is None:
                 return
-            embed, fields = self.make_embed(
+            embed, fields = await self.make_embed(
                 channel.guild,
                 "channelDelete",
                 disnake.Color.red(),
@@ -470,7 +470,7 @@ class ServerLogs(commands.Cog):
     async def on_guild_role_create(self, role: disnake.Role) -> None:
         """Log the guild role create event."""
         try:
-            embed, fields = self.make_embed(
+            embed, fields = await self.make_embed(
                 role.guild,
                 "roleCreate",
                 disnake.Color.green(),
@@ -493,7 +493,7 @@ class ServerLogs(commands.Cog):
     async def on_guild_role_delete(self, role: disnake.Role) -> None:
         """Log the guild role delete event."""
         try:
-            embed, fields = self.make_embed(
+            embed, fields = await self.make_embed(
                 role.guild, "roleDelete", disnake.Color.red(), name=role.name
             )
             entry = await self.get_audit_entry(
@@ -520,7 +520,7 @@ class ServerLogs(commands.Cog):
             if member.bot or before.channel == after.channel:
                 return
             if before.channel is None:
-                embed, _ = self.make_embed(
+                embed, _ = await self.make_embed(
                     member.guild,
                     "voiceJoin",
                     disnake.Color.green(),
@@ -528,7 +528,7 @@ class ServerLogs(commands.Cog):
                     channel=mention(after.channel),
                 )
             elif after.channel is None:
-                embed, _ = self.make_embed(
+                embed, _ = await self.make_embed(
                     member.guild,
                     "voiceLeave",
                     disnake.Color.dark_red(),
@@ -536,7 +536,7 @@ class ServerLogs(commands.Cog):
                     channel=mention(before.channel),
                 )
             else:
-                embed, _ = self.make_embed(
+                embed, _ = await self.make_embed(
                     member.guild,
                     "voiceMove",
                     disnake.Color.blurple(),

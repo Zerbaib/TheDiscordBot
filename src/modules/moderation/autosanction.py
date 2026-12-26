@@ -4,8 +4,8 @@ import disnake
 from disnake.ext import commands
 
 from src.utils.duration import format_duration, parse_duration
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter, option
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.modlog import MAX_TIMEOUT, mod_error
 from src.utils.saver import Saver
@@ -65,7 +65,7 @@ class AutoSanction(commands.Cog):
         ),
     ) -> None:
         """Run /autosanction add: sanction a member at a number of warns."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         texts = lang["AutoSanction"]
         seconds = None
         if action in ("timeout", "tempban"):
@@ -128,7 +128,7 @@ class AutoSanction(commands.Cog):
         ),
     ) -> None:
         """Run /autosanction remove: remove an auto-sanction rule."""
-        texts = get_language_file(inter.guild.preferred_locale)["AutoSanction"]
+        texts = (await guild_lang(inter.guild))["AutoSanction"]
         if not await Saver.query(
             "SELECT 1 FROM auto_sanctions WHERE guildID = %s AND warns = %s",
             (inter.guild.id, warns),
@@ -150,7 +150,7 @@ class AutoSanction(commands.Cog):
     )
     async def list_rules(self, inter: GuildInter) -> None:
         """Run /autosanction list: show the auto-sanction rules."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         texts = lang["AutoSanction"]
         rows = (
             await Saver.query(

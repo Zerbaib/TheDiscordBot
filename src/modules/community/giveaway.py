@@ -11,9 +11,8 @@ import disnake
 from disnake.ext import commands, tasks
 
 from src.utils.duration import parse_duration
-from src.utils.guildconfig import text_channel
+from src.utils.guildconfig import guild_lang, text_channel
 from src.utils.hints import GuildInter, Lang, MessageInter, Row, option
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.saver import Saver
 
@@ -139,7 +138,7 @@ class Giveaway(commands.Cog):
         channel = text_channel(guild, channel_id) if guild else None
         if not guild or not channel:
             return
-        lang = get_language_file(guild.preferred_locale)
+        lang = await guild_lang(guild)
         texts = lang["Giveaway"]
         winner_ids = await self.draw(guild, message_id, winners)
         mentions = ", ".join(f"<@{user_id}>" for user_id in winner_ids)
@@ -229,7 +228,7 @@ class Giveaway(commands.Cog):
         ),
     ) -> None:
         """Run /giveaway start: start a giveaway."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         texts = lang["Giveaway"]
         seconds = parse_duration(duration)
         if not seconds:
@@ -291,7 +290,7 @@ class Giveaway(commands.Cog):
         ),
     ) -> None:
         """Run /giveaway end: end a giveaway now."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         giveaway = await get_giveaway(inter.guild.id, message_id)
         if not giveaway:
             await inter.response.send_message(
@@ -330,7 +329,7 @@ class Giveaway(commands.Cog):
         ),
     ) -> None:
         """Run /giveaway reroll: draw new winners for an ended giveaway."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         giveaway = await get_giveaway(inter.guild.id, message_id)
         if not giveaway:
             await inter.response.send_message(
@@ -366,7 +365,7 @@ class Giveaway(commands.Cog):
         if inter.component.custom_id != JOIN_ID or not inter.guild:
             return
         try:
-            lang = get_language_file(inter.guild.preferred_locale)
+            lang = await guild_lang(inter.guild)
             texts = lang["Giveaway"]
             rows = await Saver.query(
                 "SELECT ended FROM giveaways WHERE messageID = %s",
