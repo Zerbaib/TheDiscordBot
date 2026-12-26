@@ -141,6 +141,23 @@ async def test_voice_xp_per_minute(guild, levels, monkeypatch, minutes):
     assert rank_row()[0][0] == minutes * sysRank.VOICE_XP
 
 
+async def test_member_leaving_voice_keeps_the_new_grade(guild, levels):
+    channel = make_channel(guild, disnake.VoiceChannel)
+    before, after = voice_states(channel)
+    guild.fan.voice = after
+    set_rank(5)
+
+    async def add_xp(member, amount, real=levels.add_xp):
+        xp = await real(member, amount)
+        member.voice = None
+        return xp
+
+    levels.add_xp = add_xp
+    await levels.on_voice_state_update(guild.fan, before, after)
+    assert rank_row()[0][3] == "Bronze I"
+    channel.send.assert_awaited_once()
+
+
 async def test_voice_xp_ends(guild, levels, logs):
     channel = make_channel(guild, disnake.VoiceChannel)
     before, after = voice_states(channel)

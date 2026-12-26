@@ -189,10 +189,12 @@ class SysRank(commands.Cog):
                 await asyncio.sleep(VOICE_DELAY)
                 if not member.voice or not member.voice.channel:
                     return
+                # The member can leave while the XP is saved
+                channel = member.voice.channel
                 new_xp = await self.add_xp(member, VOICE_XP)
                 if new_xp is None:
                     return
-                await self.check_grade(member, new_xp, member.voice.channel)
+                await self.check_grade(member, new_xp, channel)
         except (disnake.HTTPException, TypeError) as e:
             Log.warn("Failed to add XP on voice channel")
             Log.warn(e)
