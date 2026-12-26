@@ -210,6 +210,23 @@ async def test_tempban_check_survives_an_error(guild, cog, logs):
     assert "Failed to check temporary bans" in logs()
 
 
+async def test_failed_unban_is_tried_again(guild, cog):
+    cog.bot.fetch_user.side_effect = make_user
+    add_tempban(user_id=98)
+    add_tempban(user_id=99)
+    # Discord fails for the first user only
+    guild.unban.side_effect = [http_error(), None]
+    await cog.check_tempbans()
+    active = "SELECT userID FROM sanctions WHERE active AND type = 'tempban'"
+    assert sql(active) == [(98,)]
+    guild.unban.side_effect = None
+    await cog.check_tempbans()
+    assert sql(active) == []
+    assert guild.unban.await_args.args[0].id == 98
+    await cog.check_tempbans()
+    assert guild.unban.await_count == 3
+
+
 async def test_a_new_ban_replaces_the_previous_tempban(guild, inter, cog):
     # Otherwise the end of the old one lifts the permanent ban
     await call(cog.ban, cog, inter, user=guild.target, duration="1d")
