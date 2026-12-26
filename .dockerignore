@@ -21,3 +21,7 @@ start.sh
 start.bat
 Dockerfile
 docker-compose.yml
+tests/
+pytest.ini
+.coveragerc
+.coverage

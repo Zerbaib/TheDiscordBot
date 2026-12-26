@@ -156,6 +156,7 @@ src/utils/           Shared code (database, logs, sanctions, tickets...)
 src/lang/            FR and EN texts
 src/data/            Constants, version
 src/data/migrations/ Numbered database schema scripts
+tests/               Test suite (pytest)
 ```
 
 ## Development
@@ -169,6 +170,19 @@ pyright
 ```
 
 To add a command, create a cog in a folder of `src/modules/`: the loader picks it up at the next start. Use the type aliases of `src/utils/hints.py` (`GuildInter`, `Lang`, `option()`...) to stay compatible with strict mode.
+
+### Tests
+
+```bash
+pytest          # run the tests
+pytest --cov    # same, fails under 95% of coverage
+```
+
+The tests need neither a token nor the network: Discord is simulated (`tests/helpers.py`). The queries run on a real MariaDB, started in a temporary folder and deleted at the end, so your `config/config.json` and your database are never touched. This needs the MariaDB programs (`mariadb-server` on Debian and Ubuntu), but neither root nor a running service.
+
+To use another server, set `TEST_DB_HOST`, and if needed `TEST_DB_PORT`, `TEST_DB_USER` and `TEST_DB_PASS`. The `thediscordbot_test` database of that server is deleted and created again at each run.
+
+GitHub Actions runs them on every push and pull request.
 
 ### Database access
 

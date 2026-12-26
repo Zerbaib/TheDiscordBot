@@ -15,14 +15,21 @@ class EcoCheck(commands.Cog):
         """Store the bot instance."""
         self.bot = bot
         self.data_table = "economy"
+        self.task: asyncio.Task[None] | None = None
+
+    def cog_unload(self) -> None:
+        """Stop the check."""
+        if self.task:
+            self.task.cancel()
 
     @commands.Cog.listener()
     async def on_ready(self) -> None:
         """Log that the cog is loaded."""
         Log.info("🔩 /ecoCheck has been loaded")
-        self.bot.loop.create_task(self.check_index())
+        # on_ready fires again on reconnect: only start the loop once
+        if self.task is None or self.task.done():
+            self.task = self.bot.loop.create_task(self.check_index())
 
-    @commands.Cog.listener()
     async def check_index(self) -> None:
         """Create the missing economy accounts."""
         while True:
