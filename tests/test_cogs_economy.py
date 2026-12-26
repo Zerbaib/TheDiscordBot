@@ -1,6 +1,7 @@
 """Economy and casino commands."""
 
 import asyncio
+import itertools
 import time
 from unittest.mock import MagicMock
 
@@ -214,7 +215,7 @@ async def test_dice(inter, monkeypatch, rolls, expected):
 
 @pytest.mark.parametrize(
     ("slots", "expected"),
-    [("🍒🍒🍒", 190), ("🍒💎🍒", 120), ("🍒💎💰", 90)],
+    [("🍒🍒🍒", 390), ("🍒💎🍒", 110), ("🍒💎💰", 90)],
 )
 async def test_slot(inter, monkeypatch, slots, expected):
     set_account(100)
@@ -234,7 +235,7 @@ async def test_slot(inter, monkeypatch, slots, expected):
         ("red", "2", 90),
         ("even", "2", 110),
         ("odd", "00", 90),
-        ("00", "00", 450),
+        ("00", "00", 410),
         ("7", "8", 90),
     ],
 )
@@ -265,3 +266,15 @@ def test_caster_colors_cover_every_number_once():
     assert colors["red"] | colors["black"] == numbers
     assert colors["odd"] | colors["even"] == numbers
     assert not colors["red"] & colors["black"]
+
+
+def test_no_casino_game_pays_more_than_it_takes():
+    draws = list(itertools.product(slot.SLOT_EMOJIS, repeat=3))
+    paid = sum(slot.multiplier_of(list(draw)) for draw in draws)
+    assert 0.9 < paid / len(draws) < 1
+    for choice in casters.CHOICES:
+        cases, multiplier = casters.winning_cases(choice)
+        chance = len(cases) / len(casters.NUMBERS)
+        assert 0.9 < chance * multiplier < 1, choice
+    # Dice: a double pays its value
+    assert sum(value + 1 for value in range(1, 7)) / 36 < 1
