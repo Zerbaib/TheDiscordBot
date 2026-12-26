@@ -169,7 +169,8 @@
             "tooLong": "The maximum timeout duration is 28 days.",
             "notBanned": "This user is not banned.",
             "notTimedOut": "This member is not timed out.",
-            "notFound": "No sanction found with the case number `#{id}`."
+            "notFound": "No sanction found with the case number `#{id}`.",
+            "activeTempban": "The temporary ban `#{id}` is still running. Lift it with `/unban` before removing it from the history."
         },
         "autoReason": "Automatic sanction: {count} warns"
     },

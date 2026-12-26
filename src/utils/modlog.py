@@ -25,6 +25,10 @@ SANCTION_COLORS = {
     "softban": disnake.Color.orange(),
 }
 
+# Actions after which an earlier temporary ban no longer decides when the
+# user is unbanned
+BAN_ACTIONS = ("ban", "tempban", "softban", "unban")
+
 # Actions an auto-sanction rule can trigger (see /autosanction)
 AUTO_ACTIONS = ("timeout", "kick", "tempban", "ban")
 MAX_TIMEOUT = 28 * 24 * 60 * 60
@@ -95,6 +99,13 @@ async def add_sanction(sanction: Sanction) -> int | None:
     Returns:
         int: the case id
     """
+    if sanction.action in BAN_ACTIONS:
+        # Otherwise its end would lift the new ban
+        await Saver.execute(
+            "UPDATE sanctions SET active = 0 WHERE guildID = %s "
+            "AND userID = %s AND type = 'tempban'",
+            (sanction.guild.id, sanction.user.id),
+        )
     sanction.case_id = await Saver.execute(
         "INSERT INTO sanctions (guildID, userID, moderatorID, type, reason, "
         "createdAt, expiresAt) VALUES (%s, %s, %s, %s, %s, %s, %s)",
