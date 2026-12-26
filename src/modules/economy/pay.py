@@ -4,8 +4,8 @@ import disnake
 from disnake.ext import commands
 
 from src.utils.economy import add_coins, economy_lock, get_coins
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter, Lang
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 
 
@@ -37,7 +37,7 @@ class Pay(commands.Cog):
         amount: int,
     ) -> None:
         """Run /pay: pay someone."""
-        lang = get_language_file(ctx.guild.preferred_locale)
+        lang = await guild_lang(ctx.guild)
         guild = ctx.guild
         sender, receiver = (guild.id, ctx.author.id), (guild.id, user.id)
         error_key = None

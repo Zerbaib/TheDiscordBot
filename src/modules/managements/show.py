@@ -3,9 +3,8 @@
 import disnake
 from disnake.ext import commands
 
-from src.utils.guildconfig import format_config
+from src.utils.guildconfig import format_config, guild_lang
 from src.utils.hints import GuildInter
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 
 
@@ -29,7 +28,7 @@ class Show(commands.Cog):
     )
     async def show(self, inter: GuildInter) -> None:
         """Run /show: show the bot's configuration."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         embed = disnake.Embed(
             title=lang["Config"]["showTitle"].format(guild=inter.guild.name),
             description=await format_config(inter.guild, lang),

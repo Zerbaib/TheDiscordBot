@@ -11,8 +11,8 @@ import disnake
 from disnake.ext import commands, tasks
 
 from src.utils.duration import parse_duration
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter, option
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.modlog import (
     MAX_TIMEOUT,
@@ -70,7 +70,7 @@ class Sanctions(commands.Cog):
         ),
     ) -> None:
         """Run /timeout: timeout a member."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         reason = reason or lang["Moderation"]["noReason"]
         error_key = check_target(inter, member)
         if error_key:
@@ -113,7 +113,7 @@ class Sanctions(commands.Cog):
         ),
     ) -> None:
         """Run /untimeout: remove the timeout of a member."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         reason = reason or lang["Moderation"]["noReason"]
         if not member.current_timeout:
             await inter.response.send_message(
@@ -143,7 +143,7 @@ class Sanctions(commands.Cog):
         ),
     ) -> None:
         """Run /kick: kick a member."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         reason = reason or lang["Moderation"]["noReason"]
         error_key = check_target(inter, member)
         if error_key:
@@ -184,7 +184,7 @@ class Sanctions(commands.Cog):
         ),
     ) -> None:
         """Run /ban: ban a user (temporarily if a duration is given)."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         reason = reason or lang["Moderation"]["noReason"]
         member = inter.guild.get_member(user.id)
         error_key = check_target(inter, member or user)
@@ -241,7 +241,7 @@ class Sanctions(commands.Cog):
         ),
     ) -> None:
         """Run /softban: kick a member and delete their recent messages."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         reason = reason or lang["Moderation"]["noReason"]
         error_key = check_target(inter, member)
         if error_key:
@@ -281,7 +281,7 @@ class Sanctions(commands.Cog):
         ),
     ) -> None:
         """Run /unban: unban a user."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         reason = reason or lang["Moderation"]["noReason"]
         try:
             ban = await inter.guild.fetch_ban(disnake.Object(user_id))
@@ -308,7 +308,7 @@ class Sanctions(commands.Cog):
         guild = self.bot.get_guild(guild_id)
         sanction = None
         if guild:
-            lang = get_language_file(guild.preferred_locale)
+            lang = await guild_lang(guild)
             reason = lang["Moderation"]["tempbanExpired"].format(id=case_id)
             # Not found: already unbanned by hand, or deleted account
             with contextlib.suppress(disnake.NotFound):

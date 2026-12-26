@@ -6,8 +6,8 @@
 import disnake
 from disnake.ext import commands
 
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter, option
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.modlog import (
     Sanction,
@@ -31,7 +31,7 @@ async def log_removal(inter: GuildInter, key: str, **kwargs: object) -> None:
         key (str): the key in lang["Logs"], "delwarn" or "clearwarns"
         **kwargs: the values of the description
     """
-    lang = get_language_file(inter.guild.preferred_locale)
+    lang = await guild_lang(inter.guild)
     texts = lang["Logs"][key]
     embed = disnake.Embed(
         title=texts["title"].format(**kwargs),
@@ -70,7 +70,7 @@ class Warn(commands.Cog):
         ),
     ) -> None:
         """Run /warn: warn a member."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         reason = reason or lang["Moderation"]["noReason"]
         error_key = check_target(inter, member)
         if error_key:
@@ -109,7 +109,7 @@ class Warn(commands.Cog):
         user: disnake.User = option(description="Member to check"),
     ) -> None:
         """Run /warnings: show the sanctions of a member."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         texts = lang["Moderation"]["warnings"]
         rows = (
             await Saver.query(
@@ -171,7 +171,7 @@ class Warn(commands.Cog):
         ),
     ) -> None:
         """Run /delwarn: remove a sanction from the history."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         rows = await Saver.query(
             "SELECT userID, type, active FROM sanctions "
             "WHERE id = %s AND guildID = %s",
@@ -228,7 +228,7 @@ class Warn(commands.Cog):
         user: disnake.User = option(description="Member to clear"),
     ) -> None:
         """Run /clearwarns: remove all the warns of a member."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         count = (
             await Saver.query(
                 "SELECT COUNT(*) FROM sanctions WHERE guildID = %s AND "

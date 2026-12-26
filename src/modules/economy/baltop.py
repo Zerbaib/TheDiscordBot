@@ -3,8 +3,8 @@
 import disnake
 from disnake.ext import commands
 
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.saver import Saver
 
@@ -28,7 +28,7 @@ class Baltop(commands.Cog):
     )
     async def baltop(self, ctx: GuildInter) -> None:
         """Run /baltop: see the top 10 users with the highest balances."""
-        lang = get_language_file(ctx.guild.preferred_locale)
+        lang = await guild_lang(ctx.guild)
 
         guild_id = ctx.guild.id
         top_users = await Saver.query(

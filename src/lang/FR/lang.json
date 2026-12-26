@@ -381,7 +381,13 @@
             "ticket_category": "Catégorie des tickets",
             "ticket_panel_channel": "Salon du panneau de tickets",
             "support_role": "Rôle support",
-            "suggestion_channel": "Salon des suggestions"
+            "suggestion_channel": "Salon des suggestions",
+            "language": "Langue"
+        },
+        "languages": {
+            "auto": "Automatique (langue du serveur)",
+            "EN": "English",
+            "FR": "Français"
         }
     },
     "Ticket": {

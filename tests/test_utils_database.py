@@ -241,7 +241,9 @@ async def test_reads_survive_a_database_error(monkeypatch, logs):
     config = await guildconfig.get_config(GUILD_ID)
     assert set(config.values()) == {None}
     assert await ticket.get_types(GUILD_ID) == []
+    assert await guildconfig.guild_lang(make_guild()) == LANG
     assert "Failed to read the guild config" in logs()
+    assert "Failed to read the guild language" in logs()
     assert "Failed to read the ticket types" in logs()
 
 

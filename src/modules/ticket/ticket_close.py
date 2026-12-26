@@ -9,9 +9,8 @@ from disnake.ext import commands
 
 from src.utils.duration import format_duration
 from src.utils.error import error_embed, report_error
-from src.utils.guildconfig import get_config
+from src.utils.guildconfig import get_config, guild_lang
 from src.utils.hints import Lang, MessageInter, ModalInter, Row
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.modlog import get_log_channel
 from src.utils.saver import Saver
@@ -97,7 +96,7 @@ class TicketClose(commands.Cog):
     async def close_ticket(self, closing: Closing) -> None:
         """Send the transcript to everyone, then delete the channel."""
         channel, guild = closing.channel, closing.channel.guild
-        lang = get_language_file(guild.preferred_locale)
+        lang = await guild_lang(guild)
         # Closed first so that a second click on the button finds no ticket
         await Saver.execute(
             "UPDATE tickets SET open = 0, closedAt = %s, closedBy = %s, "
@@ -171,7 +170,7 @@ class TicketClose(commands.Cog):
         if custom_id != CLOSE_ID or not inter.guild:
             return
         try:
-            lang = get_language_file(inter.guild.preferred_locale)
+            lang = await guild_lang(inter.guild)
             if not await self.get_ticket(inter, lang):
                 return
             texts = lang["Ticket"]["modal"]
@@ -191,7 +190,7 @@ class TicketClose(commands.Cog):
             )
         except Exception as e:
             code = report_error("ticket button", e)
-            lang = get_language_file(inter.locale)
+            lang = await guild_lang(inter.guild, inter.locale)
             await inter.send(embed=error_embed(lang, code), ephemeral=True)
 
     @commands.Cog.listener()
@@ -200,7 +199,7 @@ class TicketClose(commands.Cog):
         if inter.custom_id != CLOSE_MODAL_ID or not inter.guild:
             return
         try:
-            lang = get_language_file(inter.guild.preferred_locale)
+            lang = await guild_lang(inter.guild)
             found = await self.get_ticket(inter, lang)
             if not found:
                 return
@@ -216,7 +215,7 @@ class TicketClose(commands.Cog):
             await self.close_ticket(Closing(channel, ticket, author, reason))
         except Exception as e:
             code = report_error("ticket closing", e)
-            lang = get_language_file(inter.locale)
+            lang = await guild_lang(inter.guild, inter.locale)
             await inter.send(embed=error_embed(lang, code), ephemeral=True)
 
     @commands.Cog.listener()

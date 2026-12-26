@@ -7,8 +7,8 @@ from disnake.ext import commands
 
 from src.data.var import COIN_EARN
 from src.utils.economy import economy_lock, get_coins
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.saver import Saver
 
@@ -30,7 +30,7 @@ class Earn(commands.Cog):
     @commands.slash_command(name="earn", description="Earn some coins")
     async def earn(self, ctx: GuildInter) -> None:
         """Run /earn: earn some coins."""
-        texts = get_language_file(ctx.guild.preferred_locale)["Economy"]
+        texts = (await guild_lang(ctx.guild))["Economy"]
         user, guild = ctx.author, ctx.guild
         async with economy_lock.hold((guild.id, user.id)):
             coins, last_earn, _ = await get_coins(guild.id, user.id)

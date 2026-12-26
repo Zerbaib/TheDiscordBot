@@ -3,8 +3,8 @@
 import disnake
 from disnake.ext import commands
 
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter, option
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 
 
@@ -44,7 +44,7 @@ class ProfileCommand(commands.Cog):
         ),
     ) -> None:
         """Run /profile nickname: change the nickname of the bot here."""
-        texts = get_language_file(inter.guild.preferred_locale)["Profile"]
+        texts = (await guild_lang(inter.guild))["Profile"]
         await inter.guild.me.edit(nick=nickname)
         description = (
             texts["nickname"].format(nickname=nickname)

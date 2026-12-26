@@ -6,8 +6,8 @@
 import disnake
 from disnake.ext import commands
 
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter, option
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 
 
@@ -37,7 +37,7 @@ class Userinfo(commands.Cog):
     ) -> None:
         """Run /userinfo: get information about a user."""
         member = member or inter.author
-        texts = get_language_file(inter.guild.preferred_locale)["Info"]
+        texts = (await guild_lang(inter.guild))["Info"]
         fields = texts["fields"]
         embed = disnake.Embed(
             title=texts["user"].format(name=member.display_name),

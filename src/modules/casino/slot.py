@@ -8,8 +8,8 @@ from disnake.ext import commands
 
 from src.utils.casino import place_bet, set_balance
 from src.utils.economy import economy_lock
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter, Lang
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 
 SLOT_EMOJIS = ["🍒", "7️⃣", "💰", "💎", "💵", "💳", "💿", "📀", "🎉"]
@@ -46,7 +46,7 @@ class Slot(commands.Cog):
     @commands.slash_command(name="slot", description="Play a slot machine")
     async def slot(self, ctx: GuildInter, bet: int) -> None:
         """Run /slot: play a slot machine."""
-        lang = get_language_file(ctx.guild.preferred_locale)
+        lang = await guild_lang(ctx.guild)
         async with economy_lock.hold((ctx.guild.id, ctx.author.id)):
             balance = await place_bet(ctx, lang, "slot", bet)
             if balance is None:

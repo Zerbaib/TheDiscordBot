@@ -1,6 +1,6 @@
 # TheDiscordBot
 
-A multipurpose Discord bot written in Python with [disnake](https://github.com/DisnakeDev/disnake) and MariaDB: moderation, tickets, logs, levels, economy, casino and community tools. Every server can use it in French or English.
+A multipurpose Discord bot written in Python with [disnake](https://github.com/DisnakeDev/disnake) and MariaDB: moderation, tickets, logs, levels, economy, casino and community tools. Every server can use it in French or English (`/set language`, by default the language of the Discord server).
 
 ## The project in numbers
 
@@ -20,7 +20,7 @@ Measured on 2026-12-26. Lines include comments and blank lines.
 | Moderation | `/warn` `/warnings` `/delwarn` `/clearwarns` `/timeout` `/untimeout` `/kick` `/softban` `/ban` (temporary or permanent) `/unban` `/purge` |
 | Auto-sanctions | `/autosanction add\|remove\|list`: timeout, kick, temporary ban or ban once a member reaches a number of warnings |
 | Tickets | `/ticket setup`, `/ticket panel`, `/ticket type add\|remove\|list`: a panel with one button per ticket type, numbered tickets, closing with a reason and a transcript sent to the author and the logs |
-| Configuration | `/set welcome\|leave\|logs\|voice\|support\|suggestions\|reset`, `/show` (administrators) |
+| Configuration | `/set welcome\|leave\|logs\|voice\|support\|suggestions\|language\|reset`, `/show` (administrators) |
 | Logs | Message edits and deletions, members joining and leaving (with a welcome banner), bans, roles, channels... in the logs channel |
 | Levels | XP from messages and voice, `/rank` card, `/leaderboard` |
 | Economy | `/balance` `/baltop` `/daily` `/weekly` `/earn` `/pay` |

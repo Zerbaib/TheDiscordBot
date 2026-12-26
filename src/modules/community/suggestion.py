@@ -18,9 +18,8 @@ import disnake
 from disnake.ext import commands
 
 from src.utils.error import error_embed, report_error
-from src.utils.guildconfig import get_config, text_channel
+from src.utils.guildconfig import get_config, guild_lang, text_channel
 from src.utils.hints import GuildInter, Lang, MessageInter, Row, option
-from src.utils.lang import get_language_file
 from src.utils.locks import KeyedLock
 from src.utils.logger import Log
 from src.utils.saver import Saver
@@ -189,7 +188,7 @@ class SuggestionCog(commands.Cog):
             Suggestion: the new suggestion, None if it was not saved
         """
         guild = channel.guild
-        lang = get_language_file(guild.preferred_locale)
+        lang = await guild_lang(guild)
         async with locks.hold((guild.id, 0)):
             rows = await Saver.query(
                 "SELECT COALESCE(MAX(number), 0) FROM suggestions WHERE "
@@ -256,7 +255,7 @@ class SuggestionCog(commands.Cog):
         channel = text_channel(guild, suggestion.channel_id)
         if not channel:
             return
-        lang = get_language_file(guild.preferred_locale)
+        lang = await guild_lang(guild)
         author = guild.get_member(suggestion.author_id)
         try:
             message = channel.get_partial_message(suggestion.message_id)
@@ -283,7 +282,7 @@ class SuggestionCog(commands.Cog):
         ),
     ) -> None:
         """Run /suggest: post a suggestion in the suggestion channel."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         config = await get_config(inter.guild.id)
         channel = text_channel(inter.guild, config["suggestion_channel"])
         if not channel:
@@ -321,7 +320,7 @@ class SuggestionCog(commands.Cog):
         self, inter: GuildInter, number: int, status: str, reason: str | None
     ) -> None:
         """Give the answer of the staff to a suggestion."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         texts = lang["Suggestion"]
         suggestion = await get_suggestion(
             "guildID = %s AND number = %s", (inter.guild.id, number)
@@ -459,7 +458,7 @@ class SuggestionCog(commands.Cog):
         custom_id = inter.component.custom_id or ""
         if custom_id not in VOTES or not inter.guild:
             return
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         try:
             await self.vote(inter, lang, VOTES[custom_id])
         except Exception as e:
