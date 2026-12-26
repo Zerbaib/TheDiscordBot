@@ -169,7 +169,8 @@
             "tooLong": "La durée maximale d'une exclusion est de 28 jours.",
             "notBanned": "Cet utilisateur n'est pas banni.",
             "notTimedOut": "Ce membre n'est pas exclu.",
-            "notFound": "Aucune sanction trouvée avec le numéro `#{id}`."
+            "notFound": "Aucune sanction trouvée avec le numéro `#{id}`.",
+            "activeTempban": "Le bannissement temporaire `#{id}` est toujours en cours. Levez-le avec `/unban` avant de le retirer de l'historique."
         },
         "autoReason": "Sanction automatique : {count} avertissements"
     },

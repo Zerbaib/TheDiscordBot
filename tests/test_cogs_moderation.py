@@ -315,6 +315,20 @@ async def test_delwarn(guild, inter):
     assert len(saved()) == 1
 
 
+async def test_delwarn_refuses_a_running_tempban(guild, inter, cog):
+    # Its row holds the end of the ban: without it, nobody is unbanned
+    warns = warn.Warn(make_bot())
+    await call(cog.ban, cog, inter, user=guild.target, duration="1d")
+    case = sql("SELECT id FROM sanctions")[0][0]
+    await call(warns.delwarn, warns, inter, case=case)
+    assert len(saved()) == 1
+    assert error_of(inter) == MOD["errors"]["activeTempban"].format(id=case)
+    # Once the ban is over, the case can be removed
+    sql("UPDATE sanctions SET active = 0")
+    await call(warns.delwarn, warns, inter, case=case)
+    assert saved() == []
+
+
 async def test_clearwarns_keeps_the_other_sanctions(guild, inter):
     cog = warn.Warn(make_bot())
     await call(cog.clearwarns, cog, inter, user=guild.target)
