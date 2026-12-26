@@ -584,5 +584,22 @@
             "tooFast": "Discord limite les modifications d'un salon (2 renommages par 10 minutes). Réessayez plus tard.",
             "forbidden": "Je n'ai pas la permission de faire cela. Un administrateur doit me donner `Gérer les salons`, `Gérer les rôles` et `Déplacer des membres`."
         }
+    },
+    "Remind": {
+        "title": "⏰ Vos rappels",
+        "empty": "Vous n'avez aucun rappel. Ajoutez-en un avec `/remind add`.",
+        "line": "`#{id}` <t:{time}:R> — {text}",
+        "added": "⏰ Rappel `#{id}` enregistré pour le <t:{time}:f> (<t:{time}:R>).",
+        "removed": "🗑️ Rappel `#{id}` supprimé.",
+        "reminder": "⏰ Rappel",
+        "asked": "Demandé",
+        "errors": {
+            "title": "⚠️ Erreur ⚠️",
+            "invalidDuration": "Durée invalide. Exemples : `30m`, `2h`, `1d12h`, `1w`.",
+            "tooLong": "Un rappel ne peut pas être à plus d'un an.",
+            "tooMany": "Vous ne pouvez pas avoir plus de {max} rappels.",
+            "notFound": "Vous n'avez aucun rappel `#{id}`.",
+            "notSaved": "Le rappel n'a pas pu être enregistré, veuillez réessayer."
+        }
     }
 }

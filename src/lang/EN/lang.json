@@ -584,5 +584,22 @@
             "tooFast": "Discord limits the changes of a channel (2 renames per 10 minutes). Try again later.",
             "forbidden": "I don't have the permission to do this. An administrator must give me `Manage Channels`, `Manage Roles` and `Move Members`."
         }
+    },
+    "Remind": {
+        "title": "⏰ Your reminders",
+        "empty": "You have no reminder. Add one with `/remind add`.",
+        "line": "`#{id}` <t:{time}:R> — {text}",
+        "added": "⏰ Reminder `#{id}` saved for <t:{time}:f> (<t:{time}:R>).",
+        "removed": "🗑️ Reminder `#{id}` removed.",
+        "reminder": "⏰ Reminder",
+        "asked": "Asked",
+        "errors": {
+            "title": "⚠️ Error ⚠️",
+            "invalidDuration": "Invalid duration. Examples: `30m`, `2h`, `1d12h`, `1w`.",
+            "tooLong": "A reminder can't be more than 1 year away.",
+            "tooMany": "You can't have more than {max} reminders.",
+            "notFound": "You have no reminder `#{id}`.",
+            "notSaved": "The reminder could not be saved, please try again."
+        }
     }
 }

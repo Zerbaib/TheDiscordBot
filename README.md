@@ -28,6 +28,7 @@ Measured on 2026-12-26. Lines include comments and blank lines.
 | Community | `/giveaway start\|end\|reroll`, `/poll` |
 | Temporary voice channels | Join the creation channel (`/set voice`) to get your own channel, then `/voice rename\|limit\|lock\|unlock\|kick\|transfer` |
 | Suggestions | `/suggest` or a plain message in the suggestion channel (`/set suggestions`): an embed with 👍/👎 vote buttons and a discussion thread. Staff answer with `/suggestion accept\|deny\|consider\|reopen`, the author gets a DM |
+| Reminders | `/remind add\|list\|remove`: sent by DM, or in the channel if the DMs are closed |
 | Information | `/help` `/botinfo` `/serverinfo` `/userinfo` `/profile nickname` `/ping` `/joke` |
 | Owner | `/stats` `/serverlist` `/inviteget` `/query` `/restart` `/stop` |
 
