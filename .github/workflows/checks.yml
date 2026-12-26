@@ -1,5 +1,6 @@
 # Same checks as start.sh / start.bat: ruff (lint and format) and pyright
-# in strict mode, on every push and pull request.
+# in strict mode, then the tests with at least 95% of coverage, on every push
+# and pull request.
 name: Checks
 
 on:
@@ -33,3 +34,36 @@ jobs:
 
       - name: Pyright
         run: .venv/bin/pyright
+
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      TEST_DB_HOST: 127.0.0.1
+      TEST_DB_PASS: test
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+
+      # The minimum coverage is set in .coveragerc
+      - name: Tests
+        run: .venv/bin/pytest --cov

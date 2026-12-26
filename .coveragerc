@@ -6,6 +6,7 @@ omit =
     .venv/*
 
 [report]
+fail_under = 95
 # The folders under src/ have no __init__.py
 include_namespace_packages = true
 show_missing = true
