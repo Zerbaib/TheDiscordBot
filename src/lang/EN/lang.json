@@ -371,6 +371,38 @@
         "tooMany": "You can't have more than {max} rules.",
         "applied": "⚙️ Automatic sanction for {user}: **{action}** (case `#{id}`)"
     },
+    "AutoMod": {
+        "title": "🛡️ Automod",
+        "filters": {
+            "spam": "Spam",
+            "links": "Links",
+            "invites": "Discord invites",
+            "words": "Banned words"
+        },
+        "reasons": {
+            "spam": "Automod: too many messages in a few seconds",
+            "links": "Automod: links are not allowed",
+            "invites": "Automod: Discord invites are not allowed",
+            "words": "Automod: banned word"
+        },
+        "wordList": "Banned words",
+        "exemptList": "Ignored roles and channels",
+        "none": "None",
+        "footer": "Moderators are always ignored. A refused message gives a warning.",
+        "done": {
+            "on": "✅ Filter **{name}** turned on.",
+            "off": "❌ Filter **{name}** turned off.",
+            "wordBanned": "The word **{word}** is now banned. The filter must be on: `/automod filter`.",
+            "wordAllowed": "The word **{word}** is allowed again.",
+            "exempt": "{target} is now ignored by the automod.",
+            "checked": "{target} is checked by the automod again."
+        },
+        "errors": {
+            "emptyWord": "This word is empty.",
+            "tooManyWords": "You can't have more than {max} banned words.",
+            "tooManyExempt": "You can't ignore more than {max} roles and channels."
+        }
+    },
     "Config": {
         "title": "🔧 Configuration",
         "showTitle": "🔧 Configuration of {guild}",
