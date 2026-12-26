@@ -8,8 +8,8 @@ from disnake.ext import commands
 
 from src.utils.casino import place_bet, set_balance
 from src.utils.economy import economy_lock
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter, Lang
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 
 NUMBERS = ["00", *[str(n) for n in range(33)]]
@@ -21,8 +21,10 @@ COLORS = {
     "black": {str(n) for n in range(1, 33) if n not in RED},
 }
 CHOICES = [*COLORS, *NUMBERS]
+# 34 cases: the players get back 94.1% of their bets on average, whether
+# they choose a color or a number
 COLOR_MULTIPLIER = 2
-NUMBER_MULTIPLIER = 36
+NUMBER_MULTIPLIER = 32
 SPIN_DELAY = 4
 GIF_SPIN = "https://i.giphy.com/media/v1.Y2lkPTc5MGI3NjExczR2ZW1vM2lkeGZmZ2tkMDVmZDQ3azNpZ3Z0ZXpsM2w5MzNhYnNrOCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/26uf2YTgF5upXUTm0/giphy.gif"
 GIF_WIN = "https://i.giphy.com/media/v1.Y2lkPTc5MGI3NjExcHNnMXhrMW1yd3R1Z2ltdGEzOW54bHJrOTV3NjR2OHJoamV4M3gweCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/3o6Mb5XHOPtD2qT4RO/giphy.gif"
@@ -56,7 +58,7 @@ class Caster(commands.Cog):
         bet: int,
     ) -> None:
         """Run /caster: nothing goes anymore."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         texts = lang["Casino"]["casters"]
         choice = choice.lower()
         if choice not in CHOICES:

@@ -9,6 +9,7 @@ import mysql.connector
 
 from src.utils.cache import TableCache
 from src.utils.hints import Lang
+from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.saver import Saver, run_async
 
@@ -26,7 +27,11 @@ settings = {
 
 GuildConfig = dict[str, int | None]
 
+# Languages of /set language, the folders of src/lang/
+LANGUAGES = ("EN", "FR")
+
 _cache: TableCache[int, GuildConfig] = TableCache("guilds")
+_languages: TableCache[int, str | None] = TableCache("guilds")
 
 
 async def ensure_config(guild_id: int) -> None:
@@ -86,6 +91,50 @@ async def set_config(guild_id: int, key: str, value: int | None) -> None:
     )
 
 
+async def get_language(guild_id: int) -> str | None:
+    """Get the language chosen with /set language, None if automatic."""
+
+    async def load() -> str | None:
+        rows, _ = await run_async(
+            "SELECT language FROM guilds WHERE guild_id = %s", (guild_id,)
+        )
+        return rows[0][0] if rows else None
+
+    try:
+        return await _languages.get(guild_id, load)
+    except mysql.connector.Error as e:
+        # The errors of the bot must be shown even without database
+        Log.error("Failed to read the guild language")
+        Log.error(e)
+        return None
+
+
+async def set_language(guild_id: int, language: str | None) -> None:
+    """Choose the language of a guild (None = the one of the server)."""
+    if language is not None and language not in LANGUAGES:
+        raise ValueError(language)
+    await ensure_config(guild_id)
+    await Saver.execute(
+        "UPDATE guilds SET language = %s WHERE guild_id = %s",
+        (language, guild_id),
+    )
+
+
+async def guild_lang(
+    guild: disnake.Guild | None, default: disnake.Locale | None = None
+) -> Lang:
+    """Get the texts in the language of a guild.
+
+    Args:
+        guild: the guild, None in a private message
+        default: the language to use without guild
+    """
+    if guild is None:
+        return get_language_file(default)
+    chosen = await get_language(guild.id)
+    return get_language_file(chosen or guild.preferred_locale)
+
+
 async def format_config(guild: disnake.Guild, lang: Lang) -> str:
     """Build the lines describing the config of a guild."""
     texts = lang["Config"]
@@ -102,4 +151,11 @@ async def format_config(guild: disnake.Guild, lang: Lang) -> str:
             )
         value = target.mention if target else texts["notSet"]
         lines.append(texts["line"].format(key=texts["keys"][key], value=value))
+    language = await get_language(guild.id)
+    lines.append(
+        texts["line"].format(
+            key=texts["keys"]["language"],
+            value=texts["languages"][language or "auto"],
+        )
+    )
     return "\n".join(lines)

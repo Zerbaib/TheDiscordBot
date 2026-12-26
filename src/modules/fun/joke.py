@@ -5,8 +5,8 @@ import random
 import disnake
 from disnake.ext import commands
 
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 
 
@@ -25,9 +25,7 @@ class Joke(commands.Cog):
     @commands.slash_command(name="joke", description="Get a random joke !")
     async def joke(self, inter: GuildInter) -> None:
         """Run /joke: get a random joke !."""
-        texts = get_language_file(
-            inter.guild.preferred_locale if inter.guild else inter.locale
-        )["Joke"]
+        texts = (await guild_lang(inter.guild, inter.locale))["Joke"]
         embed = disnake.Embed(
             title=texts["title"],
             description=random.choice(texts["jokes"]),

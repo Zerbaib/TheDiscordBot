@@ -114,7 +114,13 @@
         },
         "leaderboard": {
             "title": "📊 Leaderboard 📊",
-            "fields": "Level `{level}` with `{xp}` XP"
+            "fields": "Level `{level}` with `{xp}` XP",
+            "empty": "No user found"
+        },
+        "promoted": "Congratulations {member} :fire:, you have been promoted to grade **{grade}** {emoji}!",
+        "card": {
+            "level": "Level {level}",
+            "xp": "XP {xp}"
         }
     },
     "Moderation": {
@@ -365,6 +371,38 @@
         "tooMany": "You can't have more than {max} rules.",
         "applied": "⚙️ Automatic sanction for {user}: **{action}** (case `#{id}`)"
     },
+    "AutoMod": {
+        "title": "🛡️ Automod",
+        "filters": {
+            "spam": "Spam",
+            "links": "Links",
+            "invites": "Discord invites",
+            "words": "Banned words"
+        },
+        "reasons": {
+            "spam": "Automod: too many messages in a few seconds",
+            "links": "Automod: links are not allowed",
+            "invites": "Automod: Discord invites are not allowed",
+            "words": "Automod: banned word"
+        },
+        "wordList": "Banned words",
+        "exemptList": "Ignored roles and channels",
+        "none": "None",
+        "footer": "Moderators are always ignored. A refused message gives a warning.",
+        "done": {
+            "on": "✅ Filter **{name}** turned on.",
+            "off": "❌ Filter **{name}** turned off.",
+            "wordBanned": "The word **{word}** is now banned. The filter must be on: `/automod filter`.",
+            "wordAllowed": "The word **{word}** is allowed again.",
+            "exempt": "{target} is now ignored by the automod.",
+            "checked": "{target} is checked by the automod again."
+        },
+        "errors": {
+            "emptyWord": "This word is empty.",
+            "tooManyWords": "You can't have more than {max} banned words.",
+            "tooManyExempt": "You can't ignore more than {max} roles and channels."
+        }
+    },
     "Config": {
         "title": "🔧 Configuration",
         "showTitle": "🔧 Configuration of {guild}",
@@ -381,7 +419,13 @@
             "ticket_category": "Ticket category",
             "ticket_panel_channel": "Ticket panel channel",
             "support_role": "Support role",
-            "suggestion_channel": "Suggestion channel"
+            "suggestion_channel": "Suggestion channel",
+            "language": "Language"
+        },
+        "languages": {
+            "auto": "Automatic (language of the server)",
+            "EN": "English",
+            "FR": "Français"
         }
     },
     "Ticket": {
@@ -444,6 +488,33 @@
             "typeNotFound": "No type named **{name}**.",
             "notTicket": "This channel is not an open ticket.",
             "noPermission": "Only the author of the ticket and the support team can close it."
+        }
+    },
+    "RolePanel": {
+        "title": "🎭 Role panel",
+        "defaultDescription": "Click a button to get a role, click again to remove it.",
+        "footer": "Panel {id}",
+        "done": {
+            "create": "Panel `{id}` created. Add roles with `/rolepanel add`.",
+            "add": "{role} added to the panel `{id}`.",
+            "remove": "{role} removed from the panel `{id}`.",
+            "delete": "Panel `{id}` deleted. The members keep their roles.",
+            "given": "✅ You now have the role {role}.",
+            "taken": "🗑️ You no longer have the role {role}."
+        },
+        "errors": {
+            "notText": "A panel can only be created in a text channel.",
+            "notFound": "There is no panel `{id}` on this server.",
+            "notInPanel": "{role} is not in this panel any more.",
+            "alreadyAdded": "{role} is already in the panel `{id}`.",
+            "tooMany": "A panel can't have more than {max} roles.",
+            "notAssignable": "{role} can't be given: it is managed by Discord or by an integration.",
+            "aboveBot": "{role} is above my highest role: I can't give it.",
+            "aboveAuthor": "{role} is not below your highest role.",
+            "staffRole": "{role} has moderation permissions: a button can't give it.",
+            "refused": "Discord refused the button. Check the emoji.",
+            "forbidden": "I don't have the permission to do this.",
+            "notSaved": "The panel could not be saved, please try again."
         }
     },
     "Profile": {
@@ -523,6 +594,71 @@
             "noChannel": "No suggestion channel is set on this server. An administrator can set one with `/set suggestions`.",
             "notFound": "No suggestion found with this number on this server.",
             "notSaved": "The suggestion could not be saved, please try again."
+        }
+    },
+    "Members": {
+        "join": {
+            "title": "Member Joined",
+            "description": "{member} has joined the server!"
+        },
+        "leave": {
+            "title": "Member Left",
+            "description": "{member} has left the server!"
+        },
+        "banner": {
+            "welcome": "Welcome to {guild}",
+            "count": "You are member #{count}"
+        }
+    },
+    "BotInfo": {
+        "title": "Bot Info - {name}",
+        "id": "Bot ID",
+        "version": "Bot Version",
+        "owner": "Owner",
+        "servers": "Servers",
+        "users": "Users",
+        "commands": "Slash Commands",
+        "createdAt": "Created At"
+    },
+    "Ping": {
+        "title": "🏓 Pong!",
+        "description": "Latency: `{latency}ms`"
+    },
+    "Voice": {
+        "title": "🔊 Voice channel",
+        "done": {
+            "rename": "Your channel is now called **{name}**.",
+            "limit": "Your channel is limited to `{places}` place(s).",
+            "noLimit": "Your channel has no limit of places any more.",
+            "lock": "🔒 Nobody else can join your channel.",
+            "unlock": "🔓 Everyone can join your channel.",
+            "kick": "{member} has been disconnected.",
+            "transfer": "{member} is the new owner of the channel."
+        },
+        "errors": {
+            "notTemporary": "Join your temporary voice channel first.",
+            "notOwner": "Only the owner of this channel can do this: {owner}.",
+            "notInChannel": "{member} is not another member of your channel.",
+            "bot": "A bot can't own a channel.",
+            "tooFast": "Discord limits the changes of a channel (2 renames per 10 minutes). Try again later.",
+            "forbidden": "I don't have the permission to do this. An administrator must give me `Manage Channels`, `Manage Roles` and `Move Members`."
+        }
+    },
+    "Remind": {
+        "title": "⏰ Your reminders",
+        "empty": "You have no reminder. Add one with `/remind add`.",
+        "line": "`#{id}` <t:{time}:R> — {text}",
+        "added": "⏰ Reminder `#{id}` saved for <t:{time}:f> (<t:{time}:R>).",
+        "removed": "🗑️ Reminder `#{id}` removed.",
+        "reminder": "⏰ Reminder",
+        "asked": "Asked",
+        "errors": {
+            "title": "⚠️ Error ⚠️",
+            "invalidDuration": "Invalid duration. Examples: `30m`, `2h`, `1d12h`, `1w`.",
+            "tooLong": "A reminder can't be more than 1 year away.",
+            "tooMany": "You can't have more than {max} reminders.",
+            "notFound": "You have no reminder `#{id}`.",
+            "notSaved": "The reminder could not be saved, please try again."
         }
     }
 }

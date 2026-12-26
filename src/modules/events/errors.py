@@ -10,8 +10,8 @@ from disnake.ext import commands
 
 from src.modules.events.health import interaction_age
 from src.utils.error import error_embed, refused_embed, report_error
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import Inter
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 
 SUB_COMMANDS = (
@@ -62,7 +62,7 @@ class Errors(commands.Cog):
                 f"{self.bot.latency * 1000:.0f} ms"
             )
             return
-        lang = get_language_file(inter.locale)
+        lang = await guild_lang(inter.guild, inter.locale)
         if isinstance(error, commands.CheckFailure):
             # Expected refusal (owner only, missing permission...): no
             # traceback, the reason is enough

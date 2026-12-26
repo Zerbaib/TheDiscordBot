@@ -9,9 +9,9 @@ from disnake.ext import commands
 from PIL import Image, ImageDraw, ImageFont
 
 from src.data.var import files, folders, get_rank_info_config
-from src.utils.hints import GuildInter, Row
+from src.utils.guildconfig import guild_lang
+from src.utils.hints import GuildInter, Lang, Row
 from src.utils.images import circle
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.saver import Saver
 
@@ -52,7 +52,7 @@ def draw_grade(background: Image.Image, liaison_name: str, grade: str) -> None:
 
 
 def draw_stats(
-    background: Image.Image, name: str, level: int, xp: int
+    background: Image.Image, name: str, level: str, xp: str
 ) -> Image.Image:
     """Draw the name, the level and the XP on a transparent overlay."""
     overlay = Image.new("RGBA", background.size, (255, 255, 255, 0))
@@ -60,8 +60,8 @@ def draw_stats(
     big = ImageFont.truetype(files["police"], 28)
     small = ImageFont.truetype(files["police"], 24)
     draw.text((25, 25), name, font=big, fill=OVERLAY_COLOR)
-    draw.text((30, 50), f"Level {level}", font=small, fill=OVERLAY_COLOR)
-    draw.text((30, 75), f"XP {xp}", font=small, fill=OVERLAY_COLOR)
+    draw.text((30, 50), level, font=small, fill=OVERLAY_COLOR)
+    draw.text((30, 75), xp, font=small, fill=OVERLAY_COLOR)
     return Image.alpha_composite(background.convert("RGBA"), overlay)
 
 
@@ -92,7 +92,9 @@ class Rank(commands.Cog):
         """Log that the cog is loaded."""
         Log.info("🔩 /rank has been loaded")
 
-    def draw_card(self, name: str, row: Row, avatar: bytes) -> BytesIO:
+    def draw_card(
+        self, name: str, row: Row, avatar: bytes, texts: Lang
+    ) -> BytesIO:
         """Draw the rank card (CPU bound: run it in a thread)."""
         xp, level, grade = row
         background = Image.open(files["wallpaper"])
@@ -102,7 +104,12 @@ class Rank(commands.Cog):
         elif grade is not None:
             # No grade yet (not enough XP) draws no icon, that is expected
             Log.warn(f"No icon for the grade {grade}")
-        background = draw_stats(background, name, level, xp)
+        background = draw_stats(
+            background,
+            name,
+            texts["level"].format(level=level),
+            texts["xp"].format(xp=xp),
+        )
         draw_progress(background, grade_progress(self.rank_grade, grade, xp))
         pfp = circle(Image.open(BytesIO(avatar)).convert("RGBA"), (125, 125))
         background.paste(pfp, (700, 30), pfp)
@@ -111,12 +118,14 @@ class Rank(commands.Cog):
         buffer.seek(0)
         return buffer
 
-    async def build_card(self, user: disnake.Member, row: Row) -> BytesIO:
+    async def build_card(
+        self, user: disnake.Member, row: Row, texts: Lang
+    ) -> BytesIO:
         """Download the avatar, then draw the card off the event loop."""
         # The avatar is drawn at 125 px: no need to download it bigger
         avatar = await user.display_avatar.with_size(256).read()
         return await asyncio.to_thread(
-            self.draw_card, user.display_name, row, avatar
+            self.draw_card, user.display_name, row, avatar, texts
         )
 
     @commands.slash_command(name="rank", description="Check your rank")
@@ -128,7 +137,7 @@ class Rank(commands.Cog):
         """Run /rank: check your rank."""
         # Drawing the card can take more than the 3 seconds Discord gives
         await ctx.response.defer()
-        texts = get_language_file(ctx.guild.preferred_locale)["Ranking"]
+        texts = (await guild_lang(ctx.guild))["Ranking"]
         user = member or ctx.author
         rows = None
         if not user.bot:
@@ -148,7 +157,7 @@ class Rank(commands.Cog):
             )
             await ctx.send(embed=embed)
             return
-        card = await self.build_card(user, rows[0])
+        card = await self.build_card(user, rows[0], texts["card"])
         await ctx.send(file=disnake.File(card, filename="rank.png"))
 
 

@@ -3,8 +3,8 @@
 import disnake
 from disnake.ext import commands
 
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter, option
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 
 # Theme = folder of the module in src/modules/, in display order
@@ -124,9 +124,7 @@ class Help(commands.Cog):
         ),
     ) -> None:
         """Run /help: list the commands of the bot by theme."""
-        lang = get_language_file(
-            inter.guild.preferred_locale if inter.guild else None
-        )
+        lang = await guild_lang(inter.guild)
         texts = lang["Help"]
         grouped = await self.available_commands(inter)
 

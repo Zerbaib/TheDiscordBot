@@ -10,6 +10,7 @@ import disnake
 from disnake.ext import commands, tasks
 
 from src.data.var import RATE_LIMIT_XP_DAILY, files, get_rank_info_config
+from src.utils.guildconfig import guild_lang
 from src.utils.locks import KeyedLock
 from src.utils.logger import Log
 from src.utils.saver import Saver
@@ -39,6 +40,25 @@ def next_level_xp(level: int) -> int:
     return 5 * (level**2) + 10 * level + 10
 
 
+def earns_voice_xp(member: disnake.Member) -> bool:
+    """Tell if a member takes part in a voice channel.
+
+    Alone (bots do not count), muted, deafened or in the AFK channel gives
+    no XP.
+    """
+    state = member.voice
+    if not state or not state.channel:
+        return False
+    if state.afk or state.deaf or state.self_deaf:
+        return False
+    if state.mute or state.self_mute:
+        return False
+    return any(
+        other.id != member.id and not other.bot
+        for other in state.channel.members
+    )
+
+
 def where(guild_id: int, user_id: int) -> list[str]:
     """Conditions selecting a member in the ranking table."""
     return [f"guildID = {guild_id}", f"userID = {user_id}"]
@@ -55,6 +75,8 @@ class SysRank(commands.Cog):
         self.rank_grade = get_rank_info_config("grade")
         # Each XP change reads then writes the row of the member
         self.locks = KeyedLock()
+        # Members (guild id, user id) with a running voice loop
+        self.in_voice: set[tuple[int, int]] = set()
 
     def cog_unload(self) -> None:
         """Stop the daily reset."""
@@ -124,9 +146,13 @@ class SysRank(commands.Cog):
             if not grade or grade == old_grade:
                 return
             await Saver.update(self.data_tables, presision, {"grade": grade})
+        texts = (await guild_lang(member.guild))["Ranking"]
         await channel.send(
-            f"Congratulations {member.mention} :fire:, you have been promoted "
-            f"to grade **{grade}** {self.grade_emoji(grade)} !"
+            texts["promoted"].format(
+                member=member.mention,
+                grade=grade,
+                emoji=self.grade_emoji(grade),
+            )
         )
         Log.log(
             f"GRADE on {member.guild.id} user {member.id} [+] "
@@ -180,15 +206,23 @@ class SysRank(commands.Cog):
         before: disnake.VoiceState,
         after: disnake.VoiceState,
     ) -> None:
-        """Give XP every minute while the member stays in voice."""
+        """Give XP every minute while the member takes part in voice."""
         # Only when joining: mute or stream changes must not start a new loop
         if member.bot or before.channel or not after.channel:
             return
+        # Leaving and coming back within a minute finds the first loop still
+        # running: a second one would double the XP
+        key = (member.guild.id, member.id)
+        if key in self.in_voice:
+            return
+        self.in_voice.add(key)
         try:
             while member.voice and member.voice.channel:
                 await asyncio.sleep(VOICE_DELAY)
                 if not member.voice or not member.voice.channel:
                     return
+                if not earns_voice_xp(member):
+                    continue
                 # The member can leave while the XP is saved
                 channel = member.voice.channel
                 new_xp = await self.add_xp(member, VOICE_XP)
@@ -198,6 +232,8 @@ class SysRank(commands.Cog):
         except (disnake.HTTPException, TypeError) as e:
             Log.warn("Failed to add XP on voice channel")
             Log.warn(e)
+        finally:
+            self.in_voice.discard(key)
 
     @tasks.loop(time=RESET_TIME)
     async def reset_rate_daly(self) -> None:

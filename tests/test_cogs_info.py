@@ -1,6 +1,7 @@
 """Ranking, information, configuration, owner and fun commands."""
 
 import sys
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import disnake
@@ -29,7 +30,15 @@ from src.modules.owner import (
 )
 from src.modules.ranking import leaderboard, rank
 from src.modules.test import test as ping
-from src.utils.guildconfig import get_config, settings
+from src.utils.guildconfig import (
+    LANGUAGES,
+    format_config,
+    get_config,
+    guild_lang,
+    set_language,
+    settings,
+)
+from src.utils.lang import get_language_file
 from src.utils.loader import Loader
 from tests.helpers import (
     GUILD_ID,
@@ -96,7 +105,7 @@ async def test_leaderboard(inter, logs):
     cog = leaderboard.Leaderboard(bot)
     await call(cog.leaderboard, cog, inter)
     embed = embed_of(inter.edit_original_response)
-    assert embed.fields[0].value == "No user found"
+    assert embed.fields[0].value == RANKING["leaderboard"]["empty"]
 
     add_rank(10, 900, 5, "Gold II")
     add_rank(11, 800)
@@ -158,6 +167,21 @@ async def test_ping(inter):
     cog = ping.PingCommand(make_bot())
     await call(cog.ping, cog, inter)
     assert "50ms" in embed_of(inter.send).description
+
+
+async def test_ping_and_botinfo_are_translated(guild, inter):
+    await set_language(GUILD_ID, "FR")
+    french = get_language_file("FR")
+    cog = ping.PingCommand(make_bot())
+    await call(cog.ping, cog, inter)
+    assert "Latence" in embed_of(inter.send).description
+    bot = make_bot(guild)
+    bot.slash_commands = set()
+    bot.get_user.return_value = make_user(OWNER_ID)
+    info = botinfo.BotInfo(bot)
+    await call(info.botinfo, info, inter)
+    names = {f.name for f in embed_of(inter.send).fields}
+    assert names < set(french["BotInfo"].values())
 
 
 @pytest.mark.parametrize("known", [True, False])
@@ -237,6 +261,32 @@ async def test_set_then_reset(guild, inter, command, option, key):
     assert target.mention in embed.fields[0].value
     await call(cog.reset, cog, inter, setting=key)
     assert (await get_config(GUILD_ID))[key] is None
+
+
+async def test_set_language(guild, inter):
+    cog = set_module.Set(make_bot())
+    french = get_language_file("FR")["Config"]
+    for choice, texts in (("FR", french), ("auto", LANG["Config"])):
+        await call(cog.language, cog, inter, language=choice)
+        embed = embed_of(inter.response.send_message)
+        assert texts["languages"][choice] in embed.description
+        assert texts["languages"][choice] in await format_config(
+            guild, {"Config": texts}
+        )
+    guild.preferred_locale = disnake.Locale.fr
+    assert await guild_lang(guild) == get_language_file("FR")
+    await call(cog.language, cog, inter, language="EN")
+    assert await guild_lang(guild) == LANG
+    with pytest.raises(ValueError, match="DE"):
+        await set_language(GUILD_ID, "DE")
+
+
+def test_every_language_can_be_chosen():
+    folders = {path.name for path in Path(var.folders["lang"]).iterdir()}
+    assert set(LANGUAGES) == folders
+    choices = set(set_module.LANGUAGE_CHOICES.values())
+    assert choices == folders | {"auto"}
+    assert choices == LANG["Config"]["languages"].keys()
 
 
 async def test_set_reset_choices(inter):

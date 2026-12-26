@@ -114,7 +114,13 @@
         },
         "leaderboard": {
             "title": "📊 Classement 📊",
-            "fields": "Niveau `{level}` avec `{xp}` XP"
+            "fields": "Niveau `{level}` avec `{xp}` XP",
+            "empty": "Aucun membre classé"
+        },
+        "promoted": "Félicitations {member} :fire:, vous passez au grade **{grade}** {emoji} !",
+        "card": {
+            "level": "Niveau {level}",
+            "xp": "XP {xp}"
         }
     },
     "Moderation": {
@@ -365,6 +371,38 @@
         "tooMany": "Vous ne pouvez pas avoir plus de {max} règles.",
         "applied": "⚙️ Sanction automatique pour {user} : **{action}** (sanction `#{id}`)"
     },
+    "AutoMod": {
+        "title": "🛡️ Automod",
+        "filters": {
+            "spam": "Spam",
+            "links": "Liens",
+            "invites": "Invitations Discord",
+            "words": "Mots interdits"
+        },
+        "reasons": {
+            "spam": "Automod : trop de messages en quelques secondes",
+            "links": "Automod : les liens ne sont pas autorisés",
+            "invites": "Automod : les invitations Discord ne sont pas autorisées",
+            "words": "Automod : mot interdit"
+        },
+        "wordList": "Mots interdits",
+        "exemptList": "Rôles et salons ignorés",
+        "none": "Aucun",
+        "footer": "Les modérateurs sont toujours ignorés. Un message refusé donne un avertissement.",
+        "done": {
+            "on": "✅ Filtre **{name}** activé.",
+            "off": "❌ Filtre **{name}** désactivé.",
+            "wordBanned": "Le mot **{word}** est maintenant interdit. Le filtre doit être activé : `/automod filter`.",
+            "wordAllowed": "Le mot **{word}** est à nouveau autorisé.",
+            "exempt": "{target} est maintenant ignoré par l'automod.",
+            "checked": "{target} est à nouveau vérifié par l'automod."
+        },
+        "errors": {
+            "emptyWord": "Ce mot est vide.",
+            "tooManyWords": "Vous ne pouvez pas avoir plus de {max} mots interdits.",
+            "tooManyExempt": "Vous ne pouvez pas ignorer plus de {max} rôles et salons."
+        }
+    },
     "Config": {
         "title": "🔧 Configuration",
         "showTitle": "🔧 Configuration de {guild}",
@@ -381,7 +419,13 @@
             "ticket_category": "Catégorie des tickets",
             "ticket_panel_channel": "Salon du panneau de tickets",
             "support_role": "Rôle support",
-            "suggestion_channel": "Salon des suggestions"
+            "suggestion_channel": "Salon des suggestions",
+            "language": "Langue"
+        },
+        "languages": {
+            "auto": "Automatique (langue du serveur)",
+            "EN": "English",
+            "FR": "Français"
         }
     },
     "Ticket": {
@@ -444,6 +488,33 @@
             "typeNotFound": "Aucun type nommé **{name}**.",
             "notTicket": "Ce salon n'est pas un ticket ouvert.",
             "noPermission": "Seuls l'auteur du ticket et l'équipe support peuvent le fermer."
+        }
+    },
+    "RolePanel": {
+        "title": "🎭 Panneau de rôles",
+        "defaultDescription": "Cliquez sur un bouton pour obtenir un rôle, cliquez à nouveau pour le retirer.",
+        "footer": "Panneau {id}",
+        "done": {
+            "create": "Panneau `{id}` créé. Ajoutez des rôles avec `/rolepanel add`.",
+            "add": "{role} ajouté au panneau `{id}`.",
+            "remove": "{role} retiré du panneau `{id}`.",
+            "delete": "Panneau `{id}` supprimé. Les membres gardent leurs rôles.",
+            "given": "✅ Vous avez maintenant le rôle {role}.",
+            "taken": "🗑️ Vous n'avez plus le rôle {role}."
+        },
+        "errors": {
+            "notText": "Un panneau ne peut être créé que dans un salon textuel.",
+            "notFound": "Il n'y a pas de panneau `{id}` sur ce serveur.",
+            "notInPanel": "{role} n'est plus dans ce panneau.",
+            "alreadyAdded": "{role} est déjà dans le panneau `{id}`.",
+            "tooMany": "Un panneau ne peut pas avoir plus de {max} rôles.",
+            "notAssignable": "{role} ne peut pas être donné : il est géré par Discord ou par une intégration.",
+            "aboveBot": "{role} est au-dessus de mon rôle le plus haut : je ne peux pas le donner.",
+            "aboveAuthor": "{role} n'est pas en dessous de votre rôle le plus haut.",
+            "staffRole": "{role} a des permissions de modération : un bouton ne peut pas le donner.",
+            "refused": "Discord a refusé le bouton. Vérifiez l'emoji.",
+            "forbidden": "Je n'ai pas la permission de faire cela.",
+            "notSaved": "Le panneau n'a pas pu être enregistré, veuillez réessayer."
         }
     },
     "Profile": {
@@ -523,6 +594,71 @@
             "noChannel": "Aucun salon de suggestions n'est défini sur ce serveur. Un administrateur peut en définir un avec `/set suggestions`.",
             "notFound": "Aucune suggestion trouvée avec ce numéro sur ce serveur.",
             "notSaved": "La suggestion n'a pas pu être enregistrée, veuillez réessayer."
+        }
+    },
+    "Members": {
+        "join": {
+            "title": "Nouveau membre",
+            "description": "{member} a rejoint le serveur !"
+        },
+        "leave": {
+            "title": "Départ d'un membre",
+            "description": "{member} a quitté le serveur !"
+        },
+        "banner": {
+            "welcome": "Bienvenue sur {guild}",
+            "count": "Vous êtes le membre n°{count}"
+        }
+    },
+    "BotInfo": {
+        "title": "Informations du bot - {name}",
+        "id": "ID du bot",
+        "version": "Version du bot",
+        "owner": "Propriétaire",
+        "servers": "Serveurs",
+        "users": "Utilisateurs",
+        "commands": "Commandes slash",
+        "createdAt": "Créé le"
+    },
+    "Ping": {
+        "title": "🏓 Pong !",
+        "description": "Latence : `{latency}ms`"
+    },
+    "Voice": {
+        "title": "🔊 Salon vocal",
+        "done": {
+            "rename": "Votre salon s'appelle maintenant **{name}**.",
+            "limit": "Votre salon est limité à `{places}` place(s).",
+            "noLimit": "Votre salon n'a plus de limite de places.",
+            "lock": "🔒 Plus personne ne peut rejoindre votre salon.",
+            "unlock": "🔓 Tout le monde peut rejoindre votre salon.",
+            "kick": "{member} a été déconnecté.",
+            "transfer": "{member} est maintenant propriétaire du salon."
+        },
+        "errors": {
+            "notTemporary": "Rejoignez d'abord votre salon vocal temporaire.",
+            "notOwner": "Seul le propriétaire de ce salon peut faire cela : {owner}.",
+            "notInChannel": "{member} n'est pas un autre membre de votre salon.",
+            "bot": "Un bot ne peut pas être propriétaire d'un salon.",
+            "tooFast": "Discord limite les modifications d'un salon (2 renommages par 10 minutes). Réessayez plus tard.",
+            "forbidden": "Je n'ai pas la permission de faire cela. Un administrateur doit me donner `Gérer les salons`, `Gérer les rôles` et `Déplacer des membres`."
+        }
+    },
+    "Remind": {
+        "title": "⏰ Vos rappels",
+        "empty": "Vous n'avez aucun rappel. Ajoutez-en un avec `/remind add`.",
+        "line": "`#{id}` <t:{time}:R> — {text}",
+        "added": "⏰ Rappel `#{id}` enregistré pour le <t:{time}:f> (<t:{time}:R>).",
+        "removed": "🗑️ Rappel `#{id}` supprimé.",
+        "reminder": "⏰ Rappel",
+        "asked": "Demandé",
+        "errors": {
+            "title": "⚠️ Erreur ⚠️",
+            "invalidDuration": "Durée invalide. Exemples : `30m`, `2h`, `1d12h`, `1w`.",
+            "tooLong": "Un rappel ne peut pas être à plus d'un an.",
+            "tooMany": "Vous ne pouvez pas avoir plus de {max} rappels.",
+            "notFound": "Vous n'avez aucun rappel `#{id}`.",
+            "notSaved": "Le rappel n'a pas pu être enregistré, veuillez réessayer."
         }
     }
 }

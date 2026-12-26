@@ -10,9 +10,8 @@ import disnake
 import mysql.connector
 
 from src.utils.cache import TableCache
-from src.utils.guildconfig import set_config, text_channel
+from src.utils.guildconfig import guild_lang, set_config, text_channel
 from src.utils.hints import Lang, Row
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.saver import Saver, run_async
 
@@ -230,9 +229,7 @@ async def refresh_panel(guild: disnake.Guild) -> bool:
         return True
     try:
         message = channel.get_partial_message(rows[0][1])
-        embed, buttons = await build_panel(
-            guild, get_language_file(guild.preferred_locale)
-        )
+        embed, buttons = await build_panel(guild, await guild_lang(guild))
         await message.edit(embed=embed, components=buttons)
     except disnake.NotFound:
         pass

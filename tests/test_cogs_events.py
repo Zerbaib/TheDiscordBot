@@ -1,5 +1,6 @@
 """Levels, welcome messages, server logs, health and error handler."""
 
+import asyncio
 import time
 from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
@@ -12,7 +13,8 @@ from PIL import Image
 from src.data.var import RATE_LIMIT_XP_DAILY, files
 from src.modules.events import errors, health, sysRank
 from src.modules.logging import guilds, members, serverlogs
-from src.utils.guildconfig import set_config
+from src.utils.guildconfig import set_config, set_language
+from src.utils.lang import get_language_file
 from tests.helpers import (
     BOT_ID,
     GUILD_ID,
@@ -119,16 +121,21 @@ def test_grade_emoji_unknown(levels, logs):
     assert "Failed to get emoji id Wood" in logs()
 
 
+def voice_state(channel, **changes):
+    """Build the state of a member in a channel."""
+    names = ("afk", "deaf", "self_deaf", "mute", "self_mute")
+    options = {**dict.fromkeys(names, False), **changes}
+    return MagicMock(spec=disnake.VoiceState, channel=channel, **options)
+
+
 def voice_states(channel):
-    """Build the states of a member joining a channel."""
-    return MagicMock(channel=None), MagicMock(channel=channel)
+    """Build the states of a member joining someone in a channel."""
+    channel.members = [channel.guild.fan, channel.guild.mod]
+    return voice_state(None), voice_state(channel)
 
 
-@pytest.mark.parametrize("minutes", [1, 3])
-async def test_voice_xp_per_minute(guild, levels, monkeypatch, minutes):
-    channel = make_channel(guild, disnake.VoiceChannel)
-    before, after = voice_states(channel)
-    guild.fan.voice = after
+def leave_after(guild, monkeypatch, minutes):
+    """Make the member leave voice after some minutes."""
     slept = []
 
     async def sleep(_):  # noqa: RUF029 - replaces asyncio.sleep
@@ -137,8 +144,77 @@ async def test_voice_xp_per_minute(guild, levels, monkeypatch, minutes):
             guild.fan.voice = None
 
     monkeypatch.setattr(sysRank, "asyncio", MagicMock(sleep=sleep))
+
+
+@pytest.mark.parametrize("minutes", [1, 3])
+async def test_voice_xp_per_minute(guild, levels, monkeypatch, minutes):
+    channel = make_channel(guild, disnake.VoiceChannel)
+    before, after = voice_states(channel)
+    guild.fan.voice = after
+    leave_after(guild, monkeypatch, minutes)
     await levels.on_voice_state_update(guild.fan, before, after)
     assert rank_row()[0][0] == minutes * sysRank.VOICE_XP
+
+
+@pytest.mark.parametrize(
+    "reason", ["alone", "afk", "deaf", "self_deaf", "mute", "self_mute"]
+)
+async def test_no_voice_xp_without_taking_part(
+    guild, levels, monkeypatch, reason
+):
+    channel = make_channel(guild, disnake.VoiceChannel)
+    before, after = voice_states(channel)
+    if reason == "alone":
+        channel.members = [guild.fan, guild.me]
+    else:
+        after = voice_state(channel, **{reason: True})
+    guild.fan.voice = after
+    leave_after(guild, monkeypatch, 3)
+    await levels.on_voice_state_update(guild.fan, before, after)
+    assert rank_row() == []
+
+
+async def test_voice_xp_starts_again_with_company(guild, levels, monkeypatch):
+    channel = make_channel(guild, disnake.VoiceChannel)
+    before, after = voice_states(channel)
+    company, channel.members = channel.members, [guild.fan]
+    guild.fan.voice = after
+    slept = []
+
+    async def sleep(_):  # noqa: RUF029 - replaces asyncio.sleep
+        slept.append(1)
+        if len(slept) == 3:
+            channel.members = company
+        elif len(slept) == 5:
+            guild.fan.voice = None
+
+    monkeypatch.setattr(sysRank, "asyncio", MagicMock(sleep=sleep))
+    await levels.on_voice_state_update(guild.fan, before, after)
+    assert rank_row()[0][0] == 2 * sysRank.VOICE_XP
+
+
+async def test_coming_back_does_not_double_the_voice_xp(
+    guild, levels, monkeypatch
+):
+    monkeypatch.setattr(sysRank, "VOICE_DELAY", 60)
+    before, after = voice_states(make_channel(guild, disnake.VoiceChannel))
+    guild.fan.voice = after
+    first = asyncio.create_task(
+        levels.on_voice_state_update(guild.fan, before, after)
+    )
+    await asyncio.sleep(0)
+    # The first loop still waits: the second event starts nothing
+    await asyncio.wait_for(
+        levels.on_voice_state_update(guild.fan, before, after), timeout=1
+    )
+    assert len(levels.in_voice) == 1
+    first.cancel()
+    await asyncio.wait([first])
+    assert not levels.in_voice
+
+
+def test_no_voice_xp_outside_voice(guild):
+    assert not sysRank.earns_voice_xp(guild.fan)
 
 
 async def test_member_leaving_voice_keeps_the_new_grade(guild, levels):
@@ -250,6 +326,26 @@ async def test_welcome_without_avatar(guild, logs):
     await cog.on_member_join(guild.fan)
     assert guild.fan.mention in embed_of(guild.chat.send).description
     assert "test error" in logs()
+
+
+async def test_member_messages_are_translated(guild, levels, monkeypatch):
+    await set_language(guild.id, "FR")
+    french = get_language_file("FR")
+    for key in ("welcome_channel", "leave_channel"):
+        await set_config(guild.id, key, guild.chat.id)
+    cog = members.Members(make_bot(guild))
+    drawn = MagicMock(return_value=None)
+    monkeypatch.setattr(members, "draw_banner", drawn)
+    await cog.on_member_join(guild.fan)
+    assert drawn.call_args.args[2] == "Bienvenue sur Test guild"
+    title = french["Members"]["join"]["title"]
+    assert embed_of(guild.chat.send).title == title
+    await cog.on_member_remove(guild.fan)
+    title = french["Members"]["leave"]["title"]
+    assert embed_of(guild.chat.send).title == title
+    set_rank(5)
+    await levels.on_message(make_message(guild.chat, guild.fan))
+    assert "Félicitations" in guild.chat.send.await_args.args[0]
 
 
 async def test_leave_message(guild):

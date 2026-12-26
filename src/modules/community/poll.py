@@ -7,8 +7,8 @@ from datetime import timedelta
 import disnake
 from disnake.ext import commands
 
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter, option
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 
 # Limits of Discord native polls
@@ -55,7 +55,7 @@ class Poll(commands.Cog):
         ),
     ) -> None:
         """Run /poll: create a poll."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         texts = lang["Poll"]
         items = [
             answer.strip() for answer in answers.split("|") if answer.strip()

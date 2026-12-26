@@ -7,8 +7,8 @@ import disnake
 from disnake.ext import commands
 
 from src.data.var import files, get_rank_info_config
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import GuildInter
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.saver import Saver
 
@@ -61,7 +61,7 @@ class Leaderboard(commands.Cog):
     )
     async def leaderboard(self, inter: GuildInter) -> None:
         """Run /leaderboard: check the leaderboard."""
-        texts = get_language_file(inter.guild.preferred_locale)["Ranking"]
+        texts = (await guild_lang(inter.guild))["Ranking"]
         await inter.response.defer()
         embed = disnake.Embed(
             title=texts["leaderboard"]["title"],
@@ -85,7 +85,9 @@ class Leaderboard(commands.Cog):
                 )
         if not embed.fields:
             embed.add_field(
-                name="📊 Leaderboard", value="No user found", inline=False
+                name="\u200b",
+                value=texts["leaderboard"]["empty"],
+                inline=False,
             )
         await inter.edit_original_response(embed=embed)
 

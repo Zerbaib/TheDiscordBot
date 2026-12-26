@@ -6,9 +6,8 @@
 import disnake
 from disnake.ext import commands
 
-from src.utils.guildconfig import get_config, set_config
+from src.utils.guildconfig import get_config, guild_lang, set_config
 from src.utils.hints import GuildInter, option
-from src.utils.lang import get_language_file
 from src.utils.logger import Log
 from src.utils.saver import Saver
 from src.utils.ticket import (
@@ -61,7 +60,7 @@ class TicketAdmin(commands.Cog):
         ),
     ) -> None:
         """Run /ticket setup: configure the tickets and send the panel."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         await inter.response.defer(ephemeral=True)
         await set_config(inter.guild.id, "ticket_category", category.id)
         if support_role:
@@ -89,7 +88,7 @@ class TicketAdmin(commands.Cog):
         ),
     ) -> None:
         """Run /ticket panel: send the ticket panel again."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         config = await get_config(inter.guild.id)
         channel = channel or inter.guild.get_channel(
             config["ticket_panel_channel"] or 0
@@ -131,7 +130,7 @@ class TicketAdmin(commands.Cog):
         ),
     ) -> None:
         """Run /ticket_type add: add a type of ticket (a panel button)."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         texts = lang["Ticket"]["types"]
         emoji = emoji.strip() if emoji else None
         if emoji and not valid_emoji(emoji):
@@ -181,7 +180,7 @@ class TicketAdmin(commands.Cog):
         name: str = option(description="Name of the type to remove"),
     ) -> None:
         """Run /ticket_type remove: remove a type of ticket."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         rows = await Saver.query(
             "SELECT id FROM ticket_types WHERE guildID = %s AND name = %s",
             (inter.guild.id, name),
@@ -218,7 +217,7 @@ class TicketAdmin(commands.Cog):
     )
     async def type_list(self, inter: GuildInter) -> None:
         """Run /ticket_type list: show the types of ticket."""
-        lang = get_language_file(inter.guild.preferred_locale)
+        lang = await guild_lang(inter.guild)
         texts = lang["Ticket"]["types"]
         types = await get_types(inter.guild.id)
         lines = [

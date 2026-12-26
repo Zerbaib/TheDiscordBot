@@ -1,15 +1,15 @@
 # TheDiscordBot
 
-A multipurpose Discord bot written in Python with [disnake](https://github.com/DisnakeDev/disnake) and MariaDB: moderation, tickets, logs, levels, economy, casino and community tools. Every server can use it in French or English.
+A multipurpose Discord bot written in Python with [disnake](https://github.com/DisnakeDev/disnake) and MariaDB: moderation, tickets, logs, levels, economy, casino and community tools. Every server can use it in French or English (`/set language`, by default the language of the Discord server).
 
 ## The project in numbers
 
 | | |
 | --- | --- |
-| Tests | 346 |
+| Tests | 417 |
 | Test coverage | 99.8% |
-| Lines of code of the bot | 8,945 lines of Python in 66 files |
-| Lines of code of the tests | 4,635 lines of Python |
+| Lines of code of the bot | 10,468 lines of Python in 71 files |
+| Lines of code of the tests | 5,707 lines of Python |
 
 Measured on 2026-12-26. Lines include comments and blank lines.
 
@@ -19,14 +19,18 @@ Measured on 2026-12-26. Lines include comments and blank lines.
 | --- | --- |
 | Moderation | `/warn` `/warnings` `/delwarn` `/clearwarns` `/timeout` `/untimeout` `/kick` `/softban` `/ban` (temporary or permanent) `/unban` `/purge` |
 | Auto-sanctions | `/autosanction add\|remove\|list`: timeout, kick, temporary ban or ban once a member reaches a number of warnings |
+| Automod | `/automod filter\|word\|exempt role\|exempt channel\|show`: spam, links, Discord invites and banned words, all off by default. The message is deleted and the member gets a warning, which counts for the auto-sanctions |
 | Tickets | `/ticket setup`, `/ticket panel`, `/ticket type add\|remove\|list`: a panel with one button per ticket type, numbered tickets, closing with a reason and a transcript sent to the author and the logs |
-| Configuration | `/set welcome\|leave\|logs\|voice\|support\|suggestions\|reset`, `/show` (administrators) |
+| Role buttons | `/rolepanel create\|add\|remove\|delete`: a click gives or takes a role. Roles above the bot or with moderation permissions are refused |
+| Configuration | `/set welcome\|leave\|logs\|voice\|support\|suggestions\|language\|reset`, `/show` (administrators) |
 | Logs | Message edits and deletions, members joining and leaving (with a welcome banner), bans, roles, channels... in the logs channel |
 | Levels | XP from messages and voice, `/rank` card, `/leaderboard` |
 | Economy | `/balance` `/baltop` `/daily` `/weekly` `/earn` `/pay` |
 | Casino | `/caster` (roulette), `/dice`, `/slot` |
-| Community | `/giveaway start\|end\|reroll`, `/poll`, temporary voice channels |
+| Community | `/giveaway start\|end\|reroll`, `/poll` |
+| Temporary voice channels | Join the creation channel (`/set voice`) to get your own channel, then `/voice rename\|limit\|lock\|unlock\|kick\|transfer` |
 | Suggestions | `/suggest` or a plain message in the suggestion channel (`/set suggestions`): an embed with 👍/👎 vote buttons and a discussion thread. Staff answer with `/suggestion accept\|deny\|consider\|reopen`, the author gets a DM |
+| Reminders | `/remind add\|list\|remove`: sent by DM, or in the channel if the DMs are closed |
 | Information | `/help` `/botinfo` `/serverinfo` `/userinfo` `/profile nickname` `/ping` `/joke` |
 | Owner | `/stats` `/serverlist` `/inviteget` `/query` `/restart` `/stop` |
 
