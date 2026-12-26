@@ -2,6 +2,17 @@
 
 A multipurpose Discord bot written in Python with [disnake](https://github.com/DisnakeDev/disnake) and MariaDB: moderation, tickets, logs, levels, economy, casino and community tools. Every server can use it in French or English.
 
+## The project in numbers
+
+| | |
+| --- | --- |
+| Tests | 346 |
+| Test coverage | 99.8% |
+| Lines of code of the bot | 8,945 lines of Python in 66 files |
+| Lines of code of the tests | 4,635 lines of Python |
+
+Measured on 2026-12-26. Lines include comments and blank lines.
+
 ## Features
 
 | Theme | Commands |
