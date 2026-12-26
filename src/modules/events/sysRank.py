@@ -10,6 +10,7 @@ import disnake
 from disnake.ext import commands, tasks
 
 from src.data.var import RATE_LIMIT_XP_DAILY, files, get_rank_info_config
+from src.utils.guildconfig import guild_lang
 from src.utils.locks import KeyedLock
 from src.utils.logger import Log
 from src.utils.saver import Saver
@@ -142,9 +143,13 @@ class SysRank(commands.Cog):
             if not grade or grade == old_grade:
                 return
             await Saver.update(self.data_tables, presision, {"grade": grade})
+        texts = (await guild_lang(member.guild))["Ranking"]
         await channel.send(
-            f"Congratulations {member.mention} :fire:, you have been promoted "
-            f"to grade **{grade}** {self.grade_emoji(grade)} !"
+            texts["promoted"].format(
+                member=member.mention,
+                grade=grade,
+                emoji=self.grade_emoji(grade),
+            )
         )
         Log.log(
             f"GRADE on {member.guild.id} user {member.id} [+] "

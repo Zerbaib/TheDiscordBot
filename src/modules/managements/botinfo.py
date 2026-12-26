@@ -6,6 +6,7 @@ import disnake
 from disnake.ext import commands
 
 from src.data.var import Version
+from src.utils.guildconfig import guild_lang
 from src.utils.hints import Inter
 from src.utils.logger import Log
 
@@ -28,9 +29,11 @@ class BotInfo(commands.Cog):
     )
     async def botinfo(self, ctx: Inter) -> None:
         """Run /botinfo: get information about the bot."""
+        lang = await guild_lang(ctx.guild, ctx.locale)
+        texts = lang["BotInfo"]
         bot = self.bot
         embed = disnake.Embed(
-            title=f"Bot Info - {bot.user.name}",
+            title=texts["title"].format(name=bot.user.name),
             color=disnake.Color.blue(),
             timestamp=datetime.now(UTC),
         )
@@ -41,32 +44,36 @@ class BotInfo(commands.Cog):
 
         embed.set_thumbnail(url=bot.user.display_avatar.url)
         embed.add_field(
-            name="Bot ID", value=f"```{bot.user.id}```", inline=True
+            name=texts["id"], value=f"```{bot.user.id}```", inline=True
         )
         embed.add_field(
-            name="Bot Version", value=f"```{version}```", inline=True
+            name=texts["version"], value=f"```{version}```", inline=True
         )
         embed.add_field(
-            name="Owner", value=f"```{owner.name}```", inline=False
+            name=texts["owner"], value=f"```{owner.name}```", inline=False
         )
         embed.add_field(
-            name="Servers", value=f"```{len(bot.guilds)}```", inline=True
+            name=texts["servers"],
+            value=f"```{len(bot.guilds)}```",
+            inline=True,
         )
         embed.add_field(
-            name="Users", value=f"```{len(bot.users)}```", inline=True
+            name=texts["users"], value=f"```{len(bot.users)}```", inline=True
         )
         embed.add_field(
-            name="Slash Commands",
+            name=texts["commands"],
             value=f"```{len(bot.slash_commands)}```",
             inline=True,
         )
         embed.add_field(
-            name="Created At",
+            name=texts["createdAt"],
             value=f"```{bot.user.created_at:%Y-%m-%d %H:%M:%S}```",
             inline=False,
         )
         embed.set_footer(
-            text=f"Requested by {ctx.author.display_name}",
+            text=lang["Info"]["requestedBy"].format(
+                user=ctx.author.display_name
+            ),
             icon_url=ctx.author.display_avatar.url,
         )
 

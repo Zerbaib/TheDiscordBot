@@ -114,7 +114,13 @@
         },
         "leaderboard": {
             "title": "📊 Leaderboard 📊",
-            "fields": "Level `{level}` with `{xp}` XP"
+            "fields": "Level `{level}` with `{xp}` XP",
+            "empty": "No user found"
+        },
+        "promoted": "Congratulations {member} :fire:, you have been promoted to grade **{grade}** {emoji}!",
+        "card": {
+            "level": "Level {level}",
+            "xp": "XP {xp}"
         }
     },
     "Moderation": {
@@ -530,5 +536,33 @@
             "notFound": "No suggestion found with this number on this server.",
             "notSaved": "The suggestion could not be saved, please try again."
         }
+    },
+    "Members": {
+        "join": {
+            "title": "Member Joined",
+            "description": "{member} has joined the server!"
+        },
+        "leave": {
+            "title": "Member Left",
+            "description": "{member} has left the server!"
+        },
+        "banner": {
+            "welcome": "Welcome to {guild}",
+            "count": "You are member #{count}"
+        }
+    },
+    "BotInfo": {
+        "title": "Bot Info - {name}",
+        "id": "Bot ID",
+        "version": "Bot Version",
+        "owner": "Owner",
+        "servers": "Servers",
+        "users": "Users",
+        "commands": "Slash Commands",
+        "createdAt": "Created At"
+    },
+    "Ping": {
+        "title": "🏓 Pong!",
+        "description": "Latency: `{latency}ms`"
     }
 }

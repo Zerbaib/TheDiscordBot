@@ -105,7 +105,7 @@ async def test_leaderboard(inter, logs):
     cog = leaderboard.Leaderboard(bot)
     await call(cog.leaderboard, cog, inter)
     embed = embed_of(inter.edit_original_response)
-    assert embed.fields[0].value == "No user found"
+    assert embed.fields[0].value == RANKING["leaderboard"]["empty"]
 
     add_rank(10, 900, 5, "Gold II")
     add_rank(11, 800)
@@ -167,6 +167,21 @@ async def test_ping(inter):
     cog = ping.PingCommand(make_bot())
     await call(cog.ping, cog, inter)
     assert "50ms" in embed_of(inter.send).description
+
+
+async def test_ping_and_botinfo_are_translated(guild, inter):
+    await set_language(GUILD_ID, "FR")
+    french = get_language_file("FR")
+    cog = ping.PingCommand(make_bot())
+    await call(cog.ping, cog, inter)
+    assert "Latence" in embed_of(inter.send).description
+    bot = make_bot(guild)
+    bot.slash_commands = set()
+    bot.get_user.return_value = make_user(OWNER_ID)
+    info = botinfo.BotInfo(bot)
+    await call(info.botinfo, info, inter)
+    names = {f.name for f in embed_of(inter.send).fields}
+    assert names < set(french["BotInfo"].values())
 
 
 @pytest.mark.parametrize("known", [True, False])

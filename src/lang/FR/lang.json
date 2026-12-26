@@ -114,7 +114,13 @@
         },
         "leaderboard": {
             "title": "📊 Classement 📊",
-            "fields": "Niveau `{level}` avec `{xp}` XP"
+            "fields": "Niveau `{level}` avec `{xp}` XP",
+            "empty": "Aucun membre classé"
+        },
+        "promoted": "Félicitations {member} :fire:, vous passez au grade **{grade}** {emoji} !",
+        "card": {
+            "level": "Niveau {level}",
+            "xp": "XP {xp}"
         }
     },
     "Moderation": {
@@ -530,5 +536,33 @@
             "notFound": "Aucune suggestion trouvée avec ce numéro sur ce serveur.",
             "notSaved": "La suggestion n'a pas pu être enregistrée, veuillez réessayer."
         }
+    },
+    "Members": {
+        "join": {
+            "title": "Nouveau membre",
+            "description": "{member} a rejoint le serveur !"
+        },
+        "leave": {
+            "title": "Départ d'un membre",
+            "description": "{member} a quitté le serveur !"
+        },
+        "banner": {
+            "welcome": "Bienvenue sur {guild}",
+            "count": "Vous êtes le membre n°{count}"
+        }
+    },
+    "BotInfo": {
+        "title": "Informations du bot - {name}",
+        "id": "ID du bot",
+        "version": "Version du bot",
+        "owner": "Propriétaire",
+        "servers": "Serveurs",
+        "users": "Utilisateurs",
+        "commands": "Commandes slash",
+        "createdAt": "Créé le"
+    },
+    "Ping": {
+        "title": "🏓 Pong !",
+        "description": "Latence : `{latency}ms`"
     }
 }
