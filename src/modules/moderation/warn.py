@@ -173,13 +173,23 @@ class Warn(commands.Cog):
         """Run /delwarn: remove a sanction from the history."""
         lang = get_language_file(inter.guild.preferred_locale)
         rows = await Saver.query(
-            "SELECT userID, type FROM sanctions "
+            "SELECT userID, type, active FROM sanctions "
             "WHERE id = %s AND guildID = %s",
             (case, inter.guild.id),
         )
         if not rows:
             await inter.response.send_message(
                 embed=mod_error(lang, "notFound", id=case), ephemeral=True
+            )
+            return
+
+        user_id, action, active = rows[0]
+        if action == "tempban" and active:
+            # Its row holds the end of the ban: without it, the user would
+            # never be unbanned
+            await inter.response.send_message(
+                embed=mod_error(lang, "activeTempban", id=case),
+                ephemeral=True,
             )
             return
 
@@ -195,7 +205,6 @@ class Warn(commands.Cog):
             color=disnake.Color.green(),
         )
         await inter.response.send_message(embed=embed, ephemeral=True)
-        user_id, action = rows[0]
         await log_removal(
             inter,
             "delwarn",

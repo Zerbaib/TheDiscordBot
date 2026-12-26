@@ -3,6 +3,7 @@
 # B008: disnake reads the slash options from commands.Param defaults
 # ruff: noqa: B008
 
+import contextlib
 import time
 from datetime import timedelta
 
@@ -297,45 +298,53 @@ class Sanctions(commands.Cog):
         await inter.guild.unban(ban.user, reason=sanction.audit_reason)
         await finish_sanction(inter, lang, sanction)
 
+    async def lift_tempban(
+        self, case_id: int, guild_id: int, user_id: int
+    ) -> None:
+        """Unban a user whose temporary ban is over, then close the case.
+
+        The case stays active when Discord fails, to be tried again.
+        """
+        guild = self.bot.get_guild(guild_id)
+        sanction = None
+        if guild:
+            lang = get_language_file(guild.preferred_locale)
+            reason = lang["Moderation"]["tempbanExpired"].format(id=case_id)
+            # Not found: already unbanned by hand, or deleted account
+            with contextlib.suppress(disnake.NotFound):
+                user = await self.bot.fetch_user(user_id)
+                await guild.unban(user, reason=reason)
+                sanction = Sanction(guild, user, guild.me, "unban", reason)
+        await Saver.execute(
+            "UPDATE sanctions SET active = 0 WHERE id = %s", (case_id,)
+        )
+        if not sanction:
+            return
+        await add_sanction(sanction)
+        await log_sanction(sanction)
+        Log.log(
+            f"UNBAN on {guild_id} user {user_id} "
+            f"(tempban case {case_id} expired)"
+        )
+
     @tasks.loop(seconds=60)
     async def check_tempbans(self) -> None:
         """Unban the members whose ban is over."""
-        try:
-            rows = (
-                await Saver.query(
-                    "SELECT id, guildID, userID FROM sanctions "
-                    "WHERE type = 'tempban' AND active = 1 AND expiresAt <= "
-                    "%s",
-                    (int(time.time()),),
+        rows = await Saver.query(
+            "SELECT id, guildID, userID FROM sanctions "
+            "WHERE type = 'tempban' AND active = 1 AND expiresAt <= %s",
+            (int(time.time()),),
+        )
+        for case_id, guild_id, user_id in rows:
+            # One failure must not keep the other users banned
+            try:
+                await self.lift_tempban(case_id, guild_id, user_id)
+            except Exception as e:
+                Log.error(
+                    f"Failed to check temporary bans (case {case_id}), "
+                    "next try in 1 minute"
                 )
-                or []
-            )
-            for case_id, guild_id, user_id in rows:
-                await Saver.execute(
-                    "UPDATE sanctions SET active = 0 WHERE id = %s", (case_id,)
-                )
-                guild = self.bot.get_guild(guild_id)
-                if not guild:
-                    continue
-                lang = get_language_file(guild.preferred_locale)
-                reason = lang["Moderation"]["tempbanExpired"].format(
-                    id=case_id
-                )
-                try:
-                    user = await self.bot.fetch_user(user_id)
-                    await guild.unban(user, reason=reason)
-                except disnake.NotFound:
-                    continue
-                sanction = Sanction(guild, user, guild.me, "unban", reason)
-                await add_sanction(sanction)
-                await log_sanction(sanction)
-                Log.log(
-                    f"UNBAN on {guild.id} user {user_id} "
-                    f"(tempban case {case_id} expired)"
-                )
-        except Exception as e:
-            Log.error("Failed to check temporary bans")
-            Log.error(e)
+                Log.error(e)
 
 
 def setup(bot: commands.Bot) -> None:
