@@ -55,6 +55,7 @@ ignore = [
     "magic-value-comparison",
     "private-member-access",
     "hardcoded-password-argument",
+    "hardcoded-password-string",
     # Test names say what is tested, mocks and fixtures have no useful type
     "undocumented-public-function",
     "undocumented-public-init",
